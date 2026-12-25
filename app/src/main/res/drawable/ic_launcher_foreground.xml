@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle outer Liquid Glass ring -->
+    <path
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#55FFFFFF"
+        android:fillColor="#16FFFFFF" />
+
+    <!-- Inner dot-matrix waveform (Nothing OS aesthetic) -->
+    <path android:fillColor="#CCFFFFFF" android:pathData="M37,52 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43,43 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43,52 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43,61 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51.6,37 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51.6,45.5 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51.6,54 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51.6,62.5 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51.6,71 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60.2,43 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60.2,52 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60.2,61 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+
+    <!-- Signature Nothing-inspired red dot accent -->
+    <path android:fillColor="#FFFF3B30" android:pathData="M66.2,52 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 Z" />
+</vector>

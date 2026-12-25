@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Aural</string>
+    <string name="widget_compact_label">Aural Compact (2×2)</string>
+    <string name="widget_full_label">Aural Player (4×2)</string>
+    <string name="widget_no_track">Nothing playing</string>
+    <string name="widget_tap_open">Tap to open Aural</string>
+    <string name="notification_channel_name">Playback Controls</string>
+    <string name="notification_channel_desc">Controls for active offline music playback</string>
+</resources>
