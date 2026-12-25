@@ -1,9 +1,14 @@
 package app.aural.music.playback
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
 import androidx.core.os.bundleOf
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -12,9 +17,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -22,6 +27,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import app.aural.music.AuralApp
 import app.aural.music.MainActivity
+import app.aural.music.R
 import app.aural.music.data.prefs.SavedPlaybackState
 import app.aural.music.model.RepeatModeOption
 import app.aural.music.model.Song
@@ -42,6 +48,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
+@OptIn(UnstableApi::class)
 class AuralMediaService : MediaLibraryService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -66,10 +73,11 @@ class AuralMediaService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        ensureNotificationChannel()
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.CONTENT_TYPE_MUSIC)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
         // Tuned buffer for low RAM and snappy offline local playback
@@ -107,13 +115,18 @@ class AuralMediaService : MediaLibraryService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == AuralWidgetActions.ACTION_WIDGET_CMD) {
+            promoteTemporarilyForWidgetCommand()
             when (intent.getStringExtra(AuralWidgetActions.EXTRA_CMD)) {
                 AuralWidgetActions.CMD_PLAY_PAUSE -> {
-                    if (player.isPlaying) player.pause() else {
-                        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                    if (player.isPlaying) {
+                        player.pause()
+                    } else if (player.mediaItemCount > 0) {
+                        if (player.playbackState == Player.STATE_IDLE) {
                             player.prepare()
                         }
                         player.play()
+                    } else {
+                        stopForegroundCompat()
                     }
                 }
                 AuralWidgetActions.CMD_NEXT -> if (player.hasNextMediaItem()) player.seekToNextMediaItem()
@@ -125,6 +138,44 @@ class AuralMediaService : MediaLibraryService() {
             pushWidgetUpdate()
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            val channel = NotificationChannel(
+                PLAYBACK_CHANNEL_ID,
+                getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = getString(R.string.notification_channel_desc)
+                setShowBadge(false)
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun promoteTemporarilyForWidgetCommand() {
+        runCatching {
+            val title = player.currentMediaItem?.mediaMetadata?.title?.toString()
+                ?: getString(R.string.app_name)
+            val notification = NotificationCompat.Builder(this, PLAYBACK_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_widget_play)
+                .setContentTitle(title)
+                .setContentText(getString(R.string.widget_tap_open))
+                .setSilent(true)
+                .setOngoing(player.isPlaying)
+                .build()
+            startForeground(WIDGET_FG_NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun stopForegroundCompat() {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -543,6 +594,8 @@ class AuralMediaService : MediaLibraryService() {
         const val CMD_SLEEP_END_TRACK = "app.aural.music.SLEEP_END_TRACK"
         const val CMD_CANCEL_SLEEP = "app.aural.music.CANCEL_SLEEP"
         const val ARG_MINUTES = "minutes"
+        private const val PLAYBACK_CHANNEL_ID = "aural_playback"
+        private const val WIDGET_FG_NOTIFICATION_ID = 1001
 
         private const val NODE_ROOT = "aural_root"
         private const val NODE_RECENT = "aural_recent"

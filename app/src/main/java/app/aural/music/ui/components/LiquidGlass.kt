@@ -87,6 +87,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aural.music.model.Song
@@ -432,9 +433,10 @@ fun ArtworkThumbnail(
 ) {
     val colors = LocalAuralColors.current
     val shape = RoundedCornerShape(cornerRadius)
+    val sizedModifier = if (size == Dp.Unspecified) modifier else modifier.size(size)
+    val iconSize = if (size == Dp.Unspecified) 44.dp else size * 0.42f
     Box(
-        modifier = modifier
-            .size(size)
+        modifier = sizedModifier
             .clip(shape)
             .background(
                 Brush.linearGradient(
@@ -451,7 +453,7 @@ fun ArtworkThumbnail(
             imageVector = Icons.Rounded.MusicNote,
             contentDescription = null,
             tint = colors.textTertiary,
-            modifier = Modifier.size(size * 0.42f)
+            modifier = Modifier.size(iconSize)
         )
         if (!artworkUri.isNullOrBlank()) {
             AsyncImage(
@@ -840,7 +842,7 @@ fun FloatingBottomNav(
                 )
                 Box(
                     modifier = Modifier
-                        .offset(x = indicatorOffset)
+                        .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                         .width(tabWidthDp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(27.dp))

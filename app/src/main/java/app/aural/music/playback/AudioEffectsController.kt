@@ -46,6 +46,15 @@ class AudioEffectsController {
         virtualizer = runCatching { Virtualizer(0, audioSessionId) }.getOrNull()
         loudnessEnhancer = runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull()
 
+        if (state.useTenBands) {
+            ensureDynamicsProcessing(audioSessionId)
+        }
+
+        applyState(state, normalizeEnabled, replayGainDb)
+    }
+
+    private fun ensureDynamicsProcessing(audioSessionId: Int) {
+        if (audioSessionId <= 0 || dynamicsProcessing != null) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             dynamicsProcessing = runCatching {
                 val config = DynamicsProcessing.Config.Builder(
@@ -62,8 +71,6 @@ class AudioEffectsController {
                 DynamicsProcessing(0, audioSessionId, config)
             }.getOrNull()
         }
-
-        applyState(state, normalizeEnabled, replayGainDb)
     }
 
     fun inspectCapabilities(base: EqState): EqState {
@@ -75,37 +82,41 @@ class AudioEffectsController {
             hwEqBandCount = bands,
             hwMinLevelMb = range?.getOrNull(0)?.toInt() ?: -1500,
             hwMaxLevelMb = range?.getOrNull(1)?.toInt() ?: 1500,
-            tenBandSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && dynamicsProcessing != null,
+            tenBandSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
             bassSupported = bassBoost?.strengthSupported ?: false,
             virtualizerSupported = virtualizer?.strengthSupported ?: false
         )
     }
 
     fun applyState(state: EqState, normalizeEnabled: Boolean, replayGainDb: Float?) {
+        if (state.useTenBands && sessionId > 0) {
+            ensureDynamicsProcessing(sessionId)
+        }
         lastState = inspectCapabilities(state)
-        val use10 = state.useTenBands && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && dynamicsProcessing != null
+        val dpInstance = dynamicsProcessing
+        val use10 = state.useTenBands && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && dpInstance != null
 
         // Equalizer / DynamicsProcessing
         if (use10 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching { equalizer?.enabled = false }
             runCatching {
-                dynamicsProcessing?.let { dp ->
-                    dp.enabled = state.enabled
-                    val eq = DynamicsProcessing.Eq(true, true, 10)
-                    for (i in 0 until 10) {
-                        val band = eq.getBand(i)
-                        band.isEnabled = true
-                        band.cutoffFrequency = tenBandFrequencies[i] * 1.414f
-                        val trebleBoostMb = if (i >= 7) (state.trebleGainMb * (i - 6) / 3f).roundToInt() else 0
-                        val db = ((state.bandLevelsMb.getOrElse(i) { 0 } + trebleBoostMb) / 100f).coerceIn(-15f, 15f)
-                        band.gain = db
-                    }
-                    dp.setPreEqAllChannelsTo(eq)
+                dpInstance.enabled = state.enabled
+                val eq = DynamicsProcessing.Eq(true, true, 10)
+                for (i in 0 until 10) {
+                    val band = eq.getBand(i)
+                    band.isEnabled = true
+                    band.cutoffFrequency = tenBandFrequencies[i] * 1.414f
+                    val trebleBoostMb = if (i >= 7) (state.trebleGainMb * (i - 6) / 3f).roundToInt() else 0
+                    val db = ((state.bandLevelsMb.getOrElse(i) { 0 } + trebleBoostMb) / 100f).coerceIn(-15f, 15f)
+                    band.gain = db
                 }
+                dpInstance.setPreEqAllChannelsTo(eq)
             }
         } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                runCatching { dynamicsProcessing?.enabled = false }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    dpInstance?.enabled = false
+                }
             }
             runCatching {
                 equalizer?.let { eq ->

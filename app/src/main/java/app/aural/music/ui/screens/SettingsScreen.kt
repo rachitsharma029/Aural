@@ -126,7 +126,7 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AuralDotBadge(text = "Aural v1.0.0 · Local First")
+                AuralDotBadge(text = "Aural v1.0.1 · Local First")
                 Text("Settings", style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
             }
         }
@@ -434,7 +434,7 @@ fun SettingsScreen(
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.Info,
-                    title = "About Aural v1.0.0",
+                    title = "About Aural v1.0.1",
                     subtitle = "Changelog, developer info & build details",
                     onClick = { showInfoDialog = true }
                 )
@@ -551,7 +551,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
             containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
-            title = { Text("Aural v1.0.0", color = colors.textPrimary) },
+            title = { Text("Aural v1.0.1", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -559,15 +559,15 @@ fun SettingsScreen(
                         color = colors.textSecondary
                     )
                     Text("DEVELOPER", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text("rachitsharma029 · GitHub Release v1.0.0", color = colors.textPrimary)
-                    Text("CHANGELOG v1.0.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                    Text("rachitsharma029 · GitHub Release v1.0.1", color = colors.textPrimary)
+                    Text("CHANGELOG v1.0.1", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     Text(
-                        "• Initial release with Media3 ExoPlayer & Android Auto MediaLibraryService\n" +
-                            "• Liquid Glass OLED Dark / Light / System themes + Dynamic Palette colors\n" +
-                            "• Synchronized LRC & embedded lyrics editor, JAudioTagger metadata editing\n" +
-                            "• 5/10-band Equalizer, Bass Boost, Treble, Virtualizer & ReplayGain\n" +
-                            "• Gapless, Crossfade, Sleep Timer, Playback Speed & Recovery\n" +
-                            "• Duplicate detection, M3U playlists, JSON Backup/Restore & Home Widgets",
+                        "• Release signing (v1+v2+v3) fixing Android install rejections\n" +
+                            "• Android 7.0+ (API 24+) support + PNG fallback launcher icons\n" +
+                            "• Optional microphone/touchscreen flags for wider device support\n" +
+                            "• Hardened foreground widget launch & lazy 10-band AudioFX init\n" +
+                            "• Expanded MediaStore scan & Android Auto voice search intent\n" +
+                            "• Responsive square album grid artwork & zero lint errors",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )

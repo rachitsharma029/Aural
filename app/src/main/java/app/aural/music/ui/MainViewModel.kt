@@ -198,6 +198,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _audioOutputName.value = Formatters.getActiveAudioOutputName(getApplication())
     }
 
+    fun playFromSearchQuery(query: String) {
+        val trimmed = query.trim().lowercase()
+        val songs = allSongs.value
+        if (songs.isEmpty()) return
+        val matched = if (trimmed.isEmpty()) songs else songs.filter {
+            it.title.lowercase().contains(trimmed) ||
+                it.artist.lowercase().contains(trimmed) ||
+                it.album.lowercase().contains(trimmed) ||
+                it.genre.lowercase().contains(trimmed)
+        }
+        if (matched.isNotEmpty()) {
+            playback.playQueue(matched, 0, shuffle = trimmed.isEmpty())
+        } else {
+            _toastMessages.tryEmit("No tracks matching \"$query\".")
+        }
+    }
+
     fun refreshLyrics(song: Song) {
         viewModelScope.launch {
             _lyrics.value = container.metadataEngine.loadLyricsForSong(song)

@@ -72,7 +72,7 @@ data class BackupCustomEqPreset(
 @Serializable
 data class AuralBackupPayload(
     val schemaVersion: Int = 1,
-    val appVersion: String = "1.0.0",
+    val appVersion: String = "1.0.1",
     val exportedAtMs: Long = System.currentTimeMillis(),
     val settings: UserSettings = UserSettings(),
     val playlists: List<BackupPlaylist> = emptyList(),

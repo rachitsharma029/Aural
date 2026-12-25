@@ -60,6 +60,7 @@ import app.aural.music.ui.components.GlassCard
 import app.aural.music.ui.components.GlassPill
 import app.aural.music.ui.theme.LocalAuralColors
 import app.aural.music.util.Formatters
+import java.util.Locale
 
 @Composable
 fun SongOptionsSheet(
@@ -159,7 +160,7 @@ fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                 InfoKV("File size", Formatters.formatFileSize(song.sizeBytes))
                 InfoKV("Play count", "${song.playCount}")
                 InfoKV("Last played", Formatters.formatRelativeTime(song.lastPlayedMs))
-                song.replayGainTrackDb?.let { InfoKV("ReplayGain", String.format("%+.2f dB", it)) }
+                song.replayGainTrackDb?.let { InfoKV("ReplayGain", String.format(Locale.US, "%+.2f dB", it)) }
                 InfoKV("Path", song.filePath)
             }
         },

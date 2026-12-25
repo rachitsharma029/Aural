@@ -4,6 +4,11 @@
     <string name="widget_full_label">Aural Player (4×2)</string>
     <string name="widget_no_track">Nothing playing</string>
     <string name="widget_tap_open">Tap to open Aural</string>
+    <string name="widget_brand_tag">AURAL ●</string>
+    <string name="widget_cd_artwork">Album artwork</string>
+    <string name="widget_cd_prev">Previous track</string>
+    <string name="widget_cd_play_pause">Play or pause</string>
+    <string name="widget_cd_next">Next track</string>
     <string name="notification_channel_name">Playback Controls</string>
     <string name="notification_channel_desc">Controls for active offline music playback</string>
 </resources>

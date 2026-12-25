@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -445,9 +446,9 @@ fun LibraryScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ArtworkThumbnail(
                                         artworkUri = album.artworkUri,
-                                        size = 152.dp,
+                                        size = Dp.Unspecified,
                                         cornerRadius = 16.dp,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                                     )
                                     Text(album.title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${album.artist} · ${album.songCount}", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -103,11 +103,18 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("open_now_playing", false)) {
             openNowPlayingOnStart = true
         }
-        if (intent.action == Intent.ACTION_VIEW) {
-            val uri = intent.data ?: return
-            val title = uri.lastPathSegment?.substringAfterLast('/') ?: "Local Audio"
-            viewModel.playback.playSongUri(uri, title)
-            openNowPlayingOnStart = true
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data ?: return
+                val title = uri.lastPathSegment?.substringAfterLast('/') ?: "Local Audio"
+                viewModel.playback.playSongUri(uri, title)
+                openNowPlayingOnStart = true
+            }
+            "android.media.action.MEDIA_PLAY_FROM_SEARCH" -> {
+                val query = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
+                viewModel.playFromSearchQuery(query)
+                openNowPlayingOnStart = true
+            }
         }
     }
 

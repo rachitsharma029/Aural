@@ -56,10 +56,8 @@ class MusicScanner(
                 }
             }.toTypedArray()
 
-            val selection = buildString {
-                append("${MediaStore.Audio.Media.DURATION} >= ?")
-                append(" AND ${MediaStore.Audio.Media.IS_MUSIC} != 0")
-            }
+            val selection = "${MediaStore.Audio.Media.DURATION} >= ? AND (${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%')"
+            val excludedSystemFragments = listOf("/Ringtones/", "/Alarms/", "/Notifications/", "/WhatsApp Voice Notes/", "/Telegram Audio/")
             val selectionArgs = arrayOf(minDurationMs.toString())
             val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -102,6 +100,7 @@ class MusicScanner(
 
                 while (cursor.moveToNext()) {
                     val filePath = cursor.getString(dataCol) ?: continue
+                    if (excludedSystemFragments.any { filePath.contains(it, ignoreCase = true) }) continue
                     val ext = filePath.substringAfterLast('.', "").lowercase(Locale.US)
                     val mimeType = cursor.getString(mimeCol) ?: "audio/*"
                     if (ext !in supportedExtensions && !mimeType.startsWith("audio/")) continue
