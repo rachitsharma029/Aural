@@ -2,14 +2,16 @@ package app.aural.music.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.core.os.bundleOf
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import app.aural.music.AuralApp
+import app.aural.music.PendingPlayRequest
 import app.aural.music.model.RepeatModeOption
 import app.aural.music.model.Song
 import com.google.common.util.concurrent.ListenableFuture
@@ -40,6 +42,7 @@ data class PlaybackUiState(
 
 class PlaybackController(private val context: Context) {
 
+    private val appContainer = (context.applicationContext as AuralApp).container
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
@@ -54,19 +57,33 @@ class PlaybackController(private val context: Context) {
         }
     }
 
+    private fun activePlayer(): Player? {
+        return appContainer.activeMediaService?.player ?: mediaController
+    }
+
     fun connect() {
         if (controllerFuture != null) return
+        runCatching {
+            context.startService(Intent(context, AuralMediaService::class.java))
+        }
         val token = SessionToken(context, ComponentName(context, AuralMediaService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         controllerFuture = future
         future.addListener({
-            runCatching { future.get() }.onSuccess { controller ->
-                mediaController = controller
-                controller.addListener(listener)
-                syncFromPlayer(controller)
-                startProgressLoop()
-            }
+            runCatching { future.get() }
+                .onSuccess { controller ->
+                    mediaController = controller
+                    controller.addListener(listener)
+                    syncFromPlayer(controller)
+                    startProgressLoop()
+                }
+                .onFailure {
+                    // Allow clean reconnect retry
+                    controllerFuture = null
+                    mediaController = null
+                }
         }, MoreExecutors.directExecutor())
+        startProgressLoop()
     }
 
     fun disconnect() {
@@ -78,15 +95,19 @@ class PlaybackController(private val context: Context) {
     }
 
     private fun startProgressLoop() {
-        progressJob?.cancel()
+        if (progressJob?.isActive == true) return
         progressJob = scope.launch {
             while (isActive) {
-                mediaController?.let { p ->
-                    if (p.isPlaying) {
-                        _state.value = _state.value.copy(
-                            positionMs = p.currentPosition.coerceAtLeast(0L),
-                            durationMs = p.duration.coerceAtLeast(_state.value.durationMs)
-                        )
+                activePlayer()?.let { p ->
+                    val currentId = p.currentMediaItem?.mediaId?.toLongOrNull()
+                    if (
+                        p.isPlaying ||
+                        p.isPlaying != _state.value.isPlaying ||
+                        currentId != _state.value.currentSongId ||
+                        p.mediaItemCount != _state.value.queueIds.size ||
+                        p.playbackParameters.speed != _state.value.playbackSpeed
+                    ) {
+                        syncFromPlayer(p)
                     }
                 }
                 delay(200L)
@@ -117,69 +138,99 @@ class PlaybackController(private val context: Context) {
     }
 
     fun playQueue(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean? = null) {
-        val p = mediaController ?: return
         if (songs.isEmpty()) return
-        val items = songs.map { it.toMediaItem() }
-        shuffle?.let { p.shuffleModeEnabled = it }
-        p.setMediaItems(items, startIndex.coerceIn(0, items.lastIndex), 0L)
-        p.prepare()
-        p.play()
-        syncFromPlayer(p)
+        val safeIdx = startIndex.coerceIn(0, songs.lastIndex)
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.playSongsNow(songs, safeIdx, shuffle)
+            syncFromPlayer(service.player)
+            return
+        }
+        // Service not yet ready: queue request and start service immediately!
+        appContainer.pendingPlayRequest = PendingPlayRequest(songs, safeIdx, shuffle)
+        _state.value = _state.value.copy(
+            currentSongId = songs[safeIdx].id,
+            queueIds = songs.map { it.id },
+            currentIndex = safeIdx,
+            durationMs = songs[safeIdx].durationMs,
+            isPlaying = true
+        )
+        runCatching {
+            context.startService(Intent(context, AuralMediaService::class.java))
+        }.onFailure { err ->
+            appContainer.playbackErrors.tryEmit("Unable to start playback service: ${err.message}")
+        }
+        connect()
     }
 
     fun playSongUri(uri: android.net.Uri, title: String) {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.playUriNow(uri, title)
+            syncFromPlayer(service.player)
+            return
+        }
+        connect()
         val p = mediaController ?: return
-        val item = MediaItem.Builder()
-            .setMediaId("-1")
-            .setUri(uri)
-            .setMediaMetadata(
-                androidx.media3.common.MediaMetadata.Builder()
-                    .setTitle(title)
-                    .setArtist("Local audio")
-                    .build()
-            )
-            .build()
-        p.setMediaItem(item)
+        p.setMediaItem(
+            androidx.media3.common.MediaItem.Builder()
+                .setMediaId("-1")
+                .setUri(uri)
+                .setRequestMetadata(androidx.media3.common.MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+                .setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder()
+                        .setTitle(title)
+                        .setArtist("Local audio")
+                        .setIsPlayable(true)
+                        .build()
+                )
+                .build()
+        )
         p.prepare()
+        p.playWhenReady = true
         p.play()
     }
 
     fun togglePlayPause() {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: run { connect(); return }
         if (p.isPlaying) {
             p.pause()
         } else {
             if (p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0) p.prepare()
+            p.playWhenReady = true
             p.play()
         }
+        syncFromPlayer(p)
     }
 
     fun next() {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         if (p.hasNextMediaItem()) p.seekToNextMediaItem()
+        syncFromPlayer(p)
     }
 
     fun previous() {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         if (p.currentPosition > 3_000L) p.seekTo(0L)
         else if (p.hasPreviousMediaItem()) p.seekToPreviousMediaItem()
         else p.seekTo(0L)
+        syncFromPlayer(p)
     }
 
     fun seekTo(positionMs: Long) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         p.seekTo(positionMs.coerceAtLeast(0L))
         _state.value = _state.value.copy(positionMs = positionMs.coerceAtLeast(0L))
     }
 
     fun toggleShuffle() {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         p.shuffleModeEnabled = !p.shuffleModeEnabled
         syncFromPlayer(p)
     }
 
     fun cycleRepeatMode(): RepeatModeOption {
-        val p = mediaController ?: return RepeatModeOption.OFF
+        val p = activePlayer() ?: return RepeatModeOption.OFF
         val next = when (p.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
@@ -195,14 +246,14 @@ class PlaybackController(private val context: Context) {
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         val clamped = speed.coerceIn(0.5f, 2.0f)
         p.playbackParameters = PlaybackParameters(clamped)
         _state.value = _state.value.copy(playbackSpeed = clamped)
     }
 
     fun playNextInQueue(song: Song) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: run { playQueue(listOf(song), 0); return }
         if (p.mediaItemCount == 0) {
             playQueue(listOf(song), 0)
             return
@@ -213,8 +264,8 @@ class PlaybackController(private val context: Context) {
     }
 
     fun addToQueueEnd(songs: List<Song>) {
-        val p = mediaController ?: return
         if (songs.isEmpty()) return
+        val p = activePlayer() ?: run { playQueue(songs, 0); return }
         if (p.mediaItemCount == 0) {
             playQueue(songs, 0)
             return
@@ -224,16 +275,18 @@ class PlaybackController(private val context: Context) {
     }
 
     fun skipToQueueIndex(index: Int) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         if (index in 0 until p.mediaItemCount) {
             p.seekTo(index, 0L)
             p.prepare()
+            p.playWhenReady = true
             p.play()
+            syncFromPlayer(p)
         }
     }
 
     fun removeFromQueue(index: Int) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         if (index in 0 until p.mediaItemCount) {
             p.removeMediaItem(index)
             syncFromPlayer(p)
@@ -241,7 +294,7 @@ class PlaybackController(private val context: Context) {
     }
 
     fun moveQueueItem(fromIndex: Int, toIndex: Int) {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         if (fromIndex in 0 until p.mediaItemCount && toIndex in 0 until p.mediaItemCount && fromIndex != toIndex) {
             p.moveMediaItem(fromIndex, toIndex)
             syncFromPlayer(p)
@@ -249,7 +302,7 @@ class PlaybackController(private val context: Context) {
     }
 
     fun clearUpcomingQueue() {
-        val p = mediaController ?: return
+        val p = activePlayer() ?: return
         val cur = p.currentMediaItemIndex
         if (cur >= 0 && cur + 1 < p.mediaItemCount) {
             p.removeMediaItems(cur + 1, p.mediaItemCount)

@@ -144,9 +144,9 @@ fun SearchScreen(
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colors.accent,
-                        unfocusedBorderColor = colors.glassBorderTop.copy(alpha = 0.45f),
-                        focusedContainerColor = if (colors.isAmoled) Color(0xFF0E0E14) else colors.glassFillTop.copy(alpha = if (colors.isDark) 0.18f else 0.85f),
-                        unfocusedContainerColor = if (colors.isAmoled) Color(0xFF0A0A0F) else colors.glassFillTop.copy(alpha = if (colors.isDark) 0.14f else 0.75f),
+                        unfocusedBorderColor = colors.borderSubtle,
+                        focusedContainerColor = colors.surfaceCard,
+                        unfocusedContainerColor = colors.surfaceCard,
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary
                     ),

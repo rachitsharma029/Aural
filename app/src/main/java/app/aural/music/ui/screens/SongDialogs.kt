@@ -80,7 +80,7 @@ fun SongOptionsSheet(
     val colors = LocalAuralColors.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xF5121216) else Color(0xF8FFFFFF)
+        containerColor = colors.surfaceElevated
     ) {
         Column(
             modifier = Modifier
@@ -145,7 +145,7 @@ fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     val colors = LocalAuralColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text("Track Information", color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -199,7 +199,7 @@ fun MetadataEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text("Edit Metadata", color = colors.textPrimary) },
         text = {
             LazyColumn(
@@ -258,7 +258,7 @@ fun LyricsEditorDialog(
     var text by remember(song.id, initialText) { mutableStateOf(initialText) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text("Edit Lyrics / LRC", color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -306,7 +306,7 @@ fun PlaylistEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text(if (existing == null) "New Playlist" else "Edit Playlist", color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -356,7 +356,7 @@ fun AddToPlaylistDialog(
     var newName by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text("Add $songCount track(s) to Playlist", color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -416,7 +416,7 @@ fun SleepTimerDialog(
     var customMin by remember { mutableStateOf("20") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+        containerColor = colors.surfaceCard,
         title = { Text("Sleep Timer", color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -27,13 +27,13 @@ import app.aural.music.model.BlurIntensity
 import app.aural.music.model.ThemeMode
 
 /**
- * Bundled Inter v4 static typeface — SF Pro Display-style neo-grotesque
- * with razor-sharp bold display proportions across Android 7.0–16 offline.
+ * Bundled Inter v4 static typeface styled with Apple iOS SF Pro Display bold hierarchy
+ * (SIL OFL 1.1 — completely offline across Android 7.0–16).
  */
 val AuralDisplayFont = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_medium, FontWeight.Normal),
+    Font(R.font.inter_semibold, FontWeight.Medium),
+    Font(R.font.inter_bold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
     Font(R.font.inter_extrabold, FontWeight.ExtraBold)
 )
@@ -45,6 +45,8 @@ data class AuralColors(
     val background: Color,
     val surfaceElevated: Color,
     val surfaceCard: Color,
+    val surfaceSubtle: Color,
+    val borderSubtle: Color,
     val glassFillTop: Color,
     val glassFillBottom: Color,
     val glassBorderTop: Color,
@@ -71,58 +73,78 @@ val LocalAuralColors = staticCompositionLocalOf {
         isDark = true,
         isAmoled = true,
         background = Color(0xFF000000),
-        surfaceElevated = Color(0xFF08080A),
-        surfaceCard = Color(0xFF0A0A0E),
-        glassFillTop = Color(0x1CFFFFFF),
-        glassFillBottom = Color(0x0AFFFFFF),
-        glassBorderTop = Color(0x36FFFFFF),
-        glassBorderBottom = Color(0x12FFFFFF),
-        glassHighlight = Color(0x22FFFFFF),
+        surfaceElevated = Color(0xFF0C0C0F),
+        surfaceCard = Color(0xFF141418),
+        surfaceSubtle = Color(0xFF1F1F26),
+        borderSubtle = Color(0xFF26262E),
+        glassFillTop = Color(0xFF141418),
+        glassFillBottom = Color(0xFF141418),
+        glassBorderTop = Color(0xFF26262E),
+        glassBorderBottom = Color(0xFF26262E),
+        glassHighlight = Color(0xFF1F1F26),
         textPrimary = Color(0xFFFFFFFF),
-        textSecondary = Color(0xC7FFFFFF),
-        textTertiary = Color(0x80FFFFFF),
-        accent = Color(0xFFFF375F),
-        accentSecondary = Color(0xFF0A84FF),
-        accentSoft = Color(0x2BFF375F),
-        accentGlow = Color(0x66FF375F),
-        divider = Color(0x1FFFFFFF),
+        textSecondary = Color(0xFFC4C4CC),
+        textTertiary = Color(0xFF8E8E98),
+        accent = Color(0xFFFA2D48),
+        accentSecondary = Color(0xFFFF5E73),
+        accentSoft = Color(0xFF2B1218),
+        accentGlow = Color.Transparent,
+        divider = Color(0xFF22222A),
         danger = Color(0xFFFF453A),
         success = Color(0xFF30D158),
-        blurIntensity = BlurIntensity.MEDIUM,
+        blurIntensity = BlurIntensity.LOW,
         animationsEnabled = true,
         hapticsEnabled = true,
-        glowEnabled = true
+        glowEnabled = false
     )
 }
 
+/**
+ * Complete iOS Bold typography scale applied across all Material 3 components,
+ * dialogs, menus, buttons, tabs, lists, and headings.
+ */
 private val AuralTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 36.sp,
-        lineHeight = 41.sp,
-        letterSpacing = (-1.3).sp
+        lineHeight = 40.sp,
+        letterSpacing = (-1.2).sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = AuralDisplayFont,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-1.0).sp
     ),
     displaySmall = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 32.sp,
-        lineHeight = 37.sp,
-        letterSpacing = (-1.1).sp
+        fontSize = 30.sp,
+        lineHeight = 35.sp,
+        letterSpacing = (-0.9).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 28.sp,
-        lineHeight = 33.sp,
-        letterSpacing = (-0.9).sp
+        fontSize = 27.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.75).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 23.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.6).sp
+        fontSize = 22.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.5).sp
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = AuralDisplayFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.35).sp
     ),
     titleLarge = TextStyle(
         fontFamily = AuralDisplayFont,
@@ -134,30 +156,51 @@ private val AuralTypography = Typography(
     titleMedium = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 15.5.sp,
+        fontSize = 16.sp,
         lineHeight = 21.sp,
         letterSpacing = (-0.25).sp
     ),
+    titleSmall = TextStyle(
+        fontFamily = AuralDisplayFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        letterSpacing = (-0.2).sp
+    ),
     bodyLarge = TextStyle(
         fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 21.sp,
-        letterSpacing = (-0.15).sp
+        letterSpacing = (-0.2).sp
     ),
     bodyMedium = TextStyle(
         fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp,
+        letterSpacing = (-0.1).sp
+    ),
+    bodySmall = TextStyle(
+        fontFamily = AuralDisplayFont,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = AuralDisplayFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
         lineHeight = 18.sp,
         letterSpacing = (-0.1).sp
     ),
     labelMedium = TextStyle(
         fontFamily = AuralDisplayFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.25.sp,
+        fontSize = 12.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.1.sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
@@ -165,7 +208,7 @@ private val AuralTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 10.5.sp,
         lineHeight = 13.sp,
-        letterSpacing = 0.75.sp,
+        letterSpacing = 0.6.sp,
         fontFeatureSettings = "tnum"
     )
 )
@@ -186,8 +229,7 @@ fun AuralTheme(
     val systemDark = isSystemInDarkTheme()
     val isAmoled = themeMode == ThemeMode.AMOLED
     val isDark = when (themeMode) {
-        ThemeMode.AMOLED -> true
-        ThemeMode.DARK -> true
+        ThemeMode.AMOLED, ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
     }
@@ -205,100 +247,106 @@ fun AuralTheme(
     val targetSecondary = when {
         matYouScheme != null -> matYouScheme.tertiary
         accentPreset == AccentPreset.DYNAMIC -> dynamicSecondary
-        else -> shiftHueSlightly(targetAccent)
+        else -> targetAccent
     }
 
-    val animMs = if (animationsEnabled) 450 else 0
+    val animMs = if (animationsEnabled) 320 else 0
     val accent = animateColorAsState(targetAccent, tween(animMs), label = "accent").value
     val accentSecondary = animateColorAsState(targetSecondary, tween(animMs), label = "accent2").value
 
-    val glassAlpha = blurIntensity.glassAlpha
+    // Solid opaque Apple Music / iOS surface palette — ZERO frosted/glass/blur fills
     val auralColors = when {
         isAmoled -> AuralColors(
             isDark = true,
             isAmoled = true,
             background = Color(0xFF000000),
-            surfaceElevated = Color(0xFF070709),
-            surfaceCard = Color(0xFF0B0B0F),
-            glassFillTop = Color(0x20FFFFFF),
-            glassFillBottom = Color(0x09FFFFFF),
-            glassBorderTop = Color(0x36FFFFFF),
-            glassBorderBottom = Color(0x10FFFFFF),
-            glassHighlight = Color(0x1FFFFFFF),
+            surfaceElevated = Color(0xFF0E0E11),
+            surfaceCard = Color(0xFF141418),
+            surfaceSubtle = Color(0xFF202026),
+            borderSubtle = Color(0xFF26262E),
+            glassFillTop = Color(0xFF141418),
+            glassFillBottom = Color(0xFF141418),
+            glassBorderTop = Color(0xFF26262E),
+            glassBorderBottom = Color(0xFF26262E),
+            glassHighlight = Color(0xFF202026),
             textPrimary = Color(0xFFFFFFFF),
-            textSecondary = Color(0xCCFFFFFF),
-            textTertiary = Color(0x88FFFFFF),
+            textSecondary = Color(0xFFC2C2CA),
+            textTertiary = Color(0xFF8E8E98),
             accent = accent,
             accentSecondary = accentSecondary,
-            accentSoft = accent.copy(alpha = 0.22f),
-            accentGlow = if (glowEnabled) accent.copy(alpha = 0.45f) else Color.Transparent,
-            divider = Color(0x1DFFFFFF),
+            accentSoft = blendColors(Color(0xFF141418), accent, 0.22f),
+            accentGlow = Color.Transparent,
+            divider = Color(0xFF23232B),
             danger = Color(0xFFFF453A),
             success = Color(0xFF30D158),
-            blurIntensity = blurIntensity,
+            blurIntensity = BlurIntensity.LOW,
             animationsEnabled = animationsEnabled,
             hapticsEnabled = hapticsEnabled,
-            glowEnabled = glowEnabled
+            glowEnabled = false
         )
         isDark -> AuralColors(
             isDark = true,
             isAmoled = false,
-            background = Color(0xFF0C0C12),
-            surfaceElevated = Color(0xFF16161F),
-            surfaceCard = Color(0xFF1C1C26),
-            glassFillTop = Color.White.copy(alpha = (glassAlpha * 0.92f).coerceAtMost(0.28f)),
-            glassFillBottom = Color.White.copy(alpha = glassAlpha * 0.45f),
-            glassBorderTop = Color.White.copy(alpha = 0.26f),
-            glassBorderBottom = Color.White.copy(alpha = 0.08f),
-            glassHighlight = Color.White.copy(alpha = 0.16f),
+            background = Color(0xFF0E0E12),
+            surfaceElevated = Color(0xFF18181E),
+            surfaceCard = Color(0xFF1E1E25),
+            surfaceSubtle = Color(0xFF2A2A34),
+            borderSubtle = Color(0xFF31313D),
+            glassFillTop = Color(0xFF1E1E25),
+            glassFillBottom = Color(0xFF1E1E25),
+            glassBorderTop = Color(0xFF31313D),
+            glassBorderBottom = Color(0xFF31313D),
+            glassHighlight = Color(0xFF2A2A34),
             textPrimary = Color(0xFFFFFFFF),
-            textSecondary = Color(0xC2FFFFFF),
-            textTertiary = Color(0x7AFFFFFF),
+            textSecondary = Color(0xFFC5C5CE),
+            textTertiary = Color(0xFF8E8E98),
             accent = accent,
             accentSecondary = accentSecondary,
-            accentSoft = accent.copy(alpha = 0.22f),
-            accentGlow = if (glowEnabled) accent.copy(alpha = 0.32f) else Color.Transparent,
-            divider = Color.White.copy(alpha = 0.10f),
+            accentSoft = blendColors(Color(0xFF1E1E25), accent, 0.22f),
+            accentGlow = Color.Transparent,
+            divider = Color(0xFF2C2C36),
             danger = Color(0xFFFF453A),
             success = Color(0xFF30D158),
-            blurIntensity = blurIntensity,
+            blurIntensity = BlurIntensity.LOW,
             animationsEnabled = animationsEnabled,
             hapticsEnabled = hapticsEnabled,
-            glowEnabled = glowEnabled
+            glowEnabled = false
         )
         else -> AuralColors(
             isDark = false,
             isAmoled = false,
-            background = Color(0xFFF3F4F8),
+            background = Color(0xFFF2F2F7),
             surfaceElevated = Color(0xFFFFFFFF),
             surfaceCard = Color(0xFFFFFFFF),
-            glassFillTop = Color.White.copy(alpha = (0.76f + glassAlpha * 0.4f).coerceAtMost(0.95f)),
-            glassFillBottom = Color.White.copy(alpha = (0.60f + glassAlpha * 0.4f).coerceAtMost(0.88f)),
-            glassBorderTop = Color.White.copy(alpha = 0.96f),
-            glassBorderBottom = Color.Black.copy(alpha = 0.07f),
-            glassHighlight = Color.White.copy(alpha = 0.72f),
-            textPrimary = Color(0xFF0A0A0E),
-            textSecondary = Color(0xB80A0A0E),
-            textTertiary = Color(0x780A0A0E),
+            surfaceSubtle = Color(0xFFE5E5EA),
+            borderSubtle = Color(0xFFDADAE2),
+            glassFillTop = Color(0xFFFFFFFF),
+            glassFillBottom = Color(0xFFFFFFFF),
+            glassBorderTop = Color(0xFFDADAE2),
+            glassBorderBottom = Color(0xFFDADAE2),
+            glassHighlight = Color(0xFFE5E5EA),
+            textPrimary = Color(0xFF000000),
+            textSecondary = Color(0xFF48484A),
+            textTertiary = Color(0xFF8E8E93),
             accent = accent,
             accentSecondary = accentSecondary,
-            accentSoft = accent.copy(alpha = 0.14f),
-            accentGlow = if (glowEnabled) accent.copy(alpha = 0.24f) else Color.Transparent,
-            divider = Color.Black.copy(alpha = 0.07f),
+            accentSoft = blendColors(Color(0xFFFFFFFF), accent, 0.14f),
+            accentGlow = Color.Transparent,
+            divider = Color(0xFFE2E2E8),
             danger = Color(0xFFD70015),
             success = Color(0xFF248A3D),
-            blurIntensity = blurIntensity,
+            blurIntensity = BlurIntensity.LOW,
             animationsEnabled = animationsEnabled,
             hapticsEnabled = hapticsEnabled,
-            glowEnabled = glowEnabled
+            glowEnabled = false
         )
     }
 
     val materialScheme = when {
         matYouScheme != null && isAmoled -> matYouScheme.copy(
             background = Color.Black,
-            surface = Color(0xFF070709),
-            surfaceVariant = Color(0xFF101014),
+            surface = Color(0xFF141418),
+            surfaceVariant = Color(0xFF1E1E24),
             primary = accent,
             secondary = accentSecondary
         )
@@ -307,8 +355,8 @@ fun AuralTheme(
             primary = accent,
             secondary = accentSecondary,
             background = auralColors.background,
-            surface = auralColors.surfaceElevated,
-            surfaceVariant = auralColors.surfaceCard,
+            surface = auralColors.surfaceCard,
+            surfaceVariant = auralColors.surfaceSubtle,
             onPrimary = Color.White,
             onBackground = auralColors.textPrimary,
             onSurface = auralColors.textPrimary,
@@ -318,8 +366,8 @@ fun AuralTheme(
             primary = accent,
             secondary = accentSecondary,
             background = auralColors.background,
-            surface = auralColors.surfaceElevated,
-            surfaceVariant = auralColors.surfaceCard,
+            surface = auralColors.surfaceCard,
+            surfaceVariant = auralColors.surfaceSubtle,
             onPrimary = Color.White,
             onBackground = auralColors.textPrimary,
             onSurface = auralColors.textPrimary,
@@ -336,19 +384,12 @@ fun AuralTheme(
     }
 }
 
-private fun shiftHueSlightly(color: Color): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(
-        android.graphics.Color.argb(
-            (color.alpha * 255).toInt(),
-            (color.red * 255).toInt(),
-            (color.green * 255).toInt(),
-            (color.blue * 255).toInt()
-        ),
-        hsv
+private fun blendColors(base: Color, tint: Color, fraction: Float): Color {
+    val inv = 1f - fraction
+    return Color(
+        red = base.red * inv + tint.red * fraction,
+        green = base.green * inv + tint.green * fraction,
+        blue = base.blue * inv + tint.blue * fraction,
+        alpha = 1f
     )
-    hsv[0] = (hsv[0] + 34f) % 360f
-    hsv[1] = hsv[1].coerceIn(0.45f, 0.90f)
-    hsv[2] = hsv[2].coerceIn(0.75f, 0.98f)
-    return Color(android.graphics.Color.HSVToColor(hsv))
 }

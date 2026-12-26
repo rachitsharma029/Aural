@@ -1,12 +1,12 @@
 package app.aural.music.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NightlightRound
 import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Icon
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -131,42 +129,10 @@ object AuralIcons {
             }
         }.build()
     }
-
-    val WaveformBold: ImageVector by lazy {
-        ImageVector.Builder("WaveformBold", 24.dp, 24.dp, 24f, 24f).apply {
-            path(fill = SolidColor(Color.White)) {
-                // 5 crisp rounded capsule bars
-                moveTo(3.5f, 10.0f); lineTo(5.5f, 10.0f); lineTo(5.5f, 14.0f); lineTo(3.5f, 14.0f); close()
-                moveTo(7.4f, 6.0f); lineTo(9.4f, 6.0f); lineTo(9.4f, 18.0f); lineTo(7.4f, 18.0f); close()
-                moveTo(11.1f, 3.5f); lineTo(13.1f, 3.5f); lineTo(13.1f, 20.5f); lineTo(11.1f, 20.5f); close()
-                moveTo(14.8f, 7.2f); lineTo(16.8f, 7.2f); lineTo(16.8f, 16.8f); lineTo(14.8f, 16.8f); close()
-                moveTo(18.5f, 10.0f); lineTo(20.5f, 10.0f); lineTo(20.5f, 14.0f); lineTo(18.5f, 14.0f); close()
-            }
-        }.build()
-    }
-
-    val VinylBold: ImageVector by lazy {
-        ImageVector.Builder("VinylBold", 24.dp, 24.dp, 24f, 24f).apply {
-            path(fill = SolidColor(Color.White)) {
-                moveTo(12f, 2.5f)
-                curveTo(6.75f, 2.5f, 2.5f, 6.75f, 2.5f, 12f)
-                curveTo(2.5f, 17.25f, 6.75f, 21.5f, 12f, 21.5f)
-                curveTo(17.25f, 21.5f, 21.5f, 17.25f, 21.5f, 12f)
-                curveTo(21.5f, 6.75f, 17.25f, 2.5f, 12f, 2.5f)
-                close()
-                moveTo(12f, 15.2f)
-                curveTo(10.23f, 15.2f, 8.8f, 13.77f, 8.8f, 12f)
-                curveTo(8.8f, 10.23f, 10.23f, 8.8f, 12f, 8.8f)
-                curveTo(13.77f, 8.8f, 15.2f, 10.23f, 15.2f, 12f)
-                curveTo(15.2f, 13.77f, 13.77f, 15.2f, 12f, 15.2f)
-                close()
-            }
-        }.build()
-    }
 }
 
 /**
- * Glowing icon container optimized for AMOLED pure-black surfaces and Material 3 Expressive cards.
+ * Crisp solid iOS category icon badge (zero blur/glass/glow).
  */
 @Composable
 fun GlowingIconBadge(
@@ -174,39 +140,25 @@ fun GlowingIconBadge(
     tint: Color,
     size: Dp = 42.dp,
     iconSize: Dp = 21.dp,
-    cornerRadius: Dp = 14.dp,
+    cornerRadius: Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAuralColors.current
     val shape = RoundedCornerShape(cornerRadius)
     Box(
-        modifier = modifier.size(size),
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(if (colors.isDark) tint.copy(alpha = 0.20f) else tint.copy(alpha = 0.14f))
+            .border(0.75.dp, tint.copy(alpha = 0.30f), shape),
         contentAlignment = Alignment.Center
     ) {
-        if (colors.glowEnabled && colors.isDark) {
-            Canvas(modifier = Modifier.size(size * 1.45f)) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(tint.copy(alpha = if (colors.isAmoled) 0.34f else 0.22f), Color.Transparent)
-                    )
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(shape)
-                .background(tint.copy(alpha = if (colors.isDark) 0.18f else 0.14f))
-                .border(0.75.dp, tint.copy(alpha = if (colors.isAmoled) 0.50f else 0.30f), shape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(iconSize)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -225,7 +177,7 @@ fun categoryVisualForGenre(genre: String): CategoryVisual {
         "jazz" in g || "blues" in g || "soul" in g || "r&b" in g -> CategoryVisual(Icons.Rounded.NightlightRound, Color(0xFFBF5AF2))
         "class" in g || "piano" in g || "soundtrack" in g || "ambient" in g -> CategoryVisual(Icons.Rounded.Piano, Color(0xFF64D2FF))
         "lo-fi" in g || "lofi" in g || "chill" in g || "indie" in g -> CategoryVisual(Icons.Rounded.Radio, Color(0xFF30D158))
-        "podcast" in g || "audio" in g -> CategoryVisual(Icons.Rounded.QueueMusic, Color(0xFF5E5CE6))
+        "podcast" in g || "audio" in g -> CategoryVisual(Icons.AutoMirrored.Rounded.QueueMusic, Color(0xFF5E5CE6))
         "album" in g -> CategoryVisual(Icons.Rounded.Album, Color(0xFFFF6B35))
         else -> CategoryVisual(Icons.Rounded.MusicNote, Color(0xFF0A84FF))
     }

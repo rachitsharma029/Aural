@@ -56,7 +56,7 @@ fun PermissionScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            AuralDotBadge(text = "Aural · Offline v2.0.0", isLive = true)
+            AuralDotBadge(text = "Aural · Offline v2.1.0", isLive = true)
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 GlassCard(

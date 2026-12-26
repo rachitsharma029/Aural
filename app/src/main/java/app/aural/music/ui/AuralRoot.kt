@@ -345,7 +345,7 @@ fun AuralRoot(
                 }
             }
 
-            // Floating iOS Liquid Glass Bottom Navigation
+            // Floating Solid iOS Bottom Navigation
             AnimatedVisibility(
                 visible = !showNowPlaying,
                 enter = fadeIn() + slideInVertically { it },
@@ -515,7 +515,7 @@ fun AuralRoot(
             val colors = LocalAuralColors.current
             AlertDialog(
                 onDismissRequest = { showSaveQueueDialog = false },
-                containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+                containerColor = colors.surfaceCard,
                 title = { Text("Save Queue as Playlist", color = colors.textPrimary) },
                 text = {
                     OutlinedTextField(value = qName, onValueChange = { qName = it }, label = { Text("Playlist name") }, singleLine = true)

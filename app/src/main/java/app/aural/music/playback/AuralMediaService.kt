@@ -19,6 +19,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -52,7 +54,8 @@ import kotlin.math.sin
 class AuralMediaService : MediaLibraryService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private lateinit var player: ExoPlayer
+    lateinit var player: ExoPlayer
+        private set
     private var mediaLibrarySession: MediaLibrarySession? = null
 
     private var tickerJob: Job? = null
@@ -68,6 +71,8 @@ class AuralMediaService : MediaLibraryService() {
     private var currentNormalizeEnabled: Boolean = false
     private var currentPauseOnDisconnect: Boolean = true
     private var activeReplayGainDb: Float? = null
+    private var retriedFileFallbackForId: Long = -1L
+    @Volatile private var hasExplicitPlaybackRequest: Boolean = false
 
     private val container get() = (application as AuralApp).container
 
@@ -80,12 +85,15 @@ class AuralMediaService : MediaLibraryService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        // Tuned buffer for low RAM and snappy offline local playback
+        // Enable software decoder fallback so tricky FLAC/Opus/AAC/OGG files still play
+        val renderersFactory = DefaultRenderersFactory(this)
+            .setEnableDecoderFallback(true)
+
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(15_000, 30_000, 1_500, 3_000)
             .build()
 
-        player = ExoPlayer.Builder(this)
+        player = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -108,9 +116,60 @@ class AuralMediaService : MediaLibraryService() {
             .setSessionActivity(sessionActivityIntent)
             .build()
 
+        container.activeMediaService = this
         observePreferences()
         startTicker()
-        restorePlaybackStateIfEnabled()
+
+        // If the UI tapped a song before the service finished booting, play it immediately!
+        val pending = container.pendingPlayRequest
+        container.pendingPlayRequest = null
+        if (pending != null) {
+            playSongsNow(pending.songs, pending.startIndex, pending.shuffle)
+        } else {
+            restorePlaybackStateIfEnabled()
+        }
+    }
+
+    /**
+     * Direct in-process playback path — eliminates Binder IPC size limits (1MB) and
+     * Media3 onAddMediaItems URI stripping so tapping any track starts audio instantaneously.
+     */
+    fun playSongsNow(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean? = null) {
+        if (songs.isEmpty()) return
+        hasExplicitPlaybackRequest = true
+        val items = songs.map { it.toMediaItem() }
+        val safeIndex = startIndex.coerceIn(0, items.lastIndex)
+        retriedFileFallbackForId = -1L
+        shuffle?.let { player.shuffleModeEnabled = it }
+        player.volume = 1f
+        player.setMediaItems(items, safeIndex, 0L)
+        player.prepare()
+        player.playWhenReady = true
+        player.play()
+        pushWidgetUpdate()
+        persistPlaybackState()
+    }
+
+    fun playUriNow(uri: Uri, title: String) {
+        hasExplicitPlaybackRequest = true
+        val item = MediaItem.Builder()
+            .setMediaId("-1")
+            .setUri(uri)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(title)
+                    .setArtist("Local audio")
+                    .setIsPlayable(true)
+                    .build()
+            )
+            .build()
+        player.volume = 1f
+        player.setMediaItem(item)
+        player.prepare()
+        player.playWhenReady = true
+        player.play()
+        pushWidgetUpdate()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -124,6 +183,7 @@ class AuralMediaService : MediaLibraryService() {
                         if (player.playbackState == Player.STATE_IDLE) {
                             player.prepare()
                         }
+                        player.playWhenReady = true
                         player.play()
                     } else {
                         stopForegroundCompat()
@@ -146,13 +206,11 @@ class AuralMediaService : MediaLibraryService() {
                 AuralWidgetActions.CMD_PLAY_SONG -> {
                     val targetId = intent.getLongExtra(AuralWidgetActions.EXTRA_SONG_ID, -1L)
                     if (targetId > 0L) {
+                        hasExplicitPlaybackRequest = true
                         serviceScope.launch {
                             val song = withContext(Dispatchers.IO) { container.repository.getSongOnce(targetId) }
                             if (song != null) {
-                                player.setMediaItem(song.toMediaItem())
-                                player.prepare()
-                                player.play()
-                                pushWidgetUpdate()
+                                playSongsNow(listOf(song), 0, false)
                             }
                         }
                     }
@@ -213,6 +271,9 @@ class AuralMediaService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        if (container.activeMediaService === this) {
+            container.activeMediaService = null
+        }
         persistPlaybackState()
         tickerJob?.cancel()
         fadeInJob?.cancel()
@@ -269,7 +330,6 @@ class AuralMediaService : MediaLibraryService() {
                 val pos = player.currentPosition.coerceAtLeast(0L)
                 val dur = player.duration.coerceAtLeast(0L)
 
-                // Play count tracking
                 val songId = currentSongId()
                 if (songId != currentSongIdForCount) {
                     currentSongIdForCount = songId
@@ -285,7 +345,6 @@ class AuralMediaService : MediaLibraryService() {
                     }
                 }
 
-                // Sleep timer countdown & gentle fade-out in final 10s
                 val now = System.currentTimeMillis()
                 var effectiveVolume = 1f
                 if (sleepEndTimeMs > 0L) {
@@ -300,7 +359,6 @@ class AuralMediaService : MediaLibraryService() {
                     }
                 }
 
-                // Crossfade tail volume ramp
                 if (isPlaying && currentCrossfadeSeconds > 0 && dur > currentCrossfadeSeconds * 2_000L) {
                     val timeLeft = (dur - pos).coerceAtLeast(0L)
                     val fadeWindowMs = currentCrossfadeSeconds * 1_000L
@@ -315,7 +373,6 @@ class AuralMediaService : MediaLibraryService() {
                     player.volume = effectiveVolume
                 }
 
-                // Periodic playback recovery snapshot every 5s
                 if (now - lastSavedAtMs > 5_000L && player.mediaItemCount > 0) {
                     persistPlaybackState()
                     lastSavedAtMs = now
@@ -393,7 +450,30 @@ class AuralMediaService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val title = player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "audio file"
+            val currentItem = player.currentMediaItem
+            val songId = currentSongId()
+            val filePath = currentItem?.mediaMetadata?.extras?.getString("filePath").orEmpty()
+            // Retry directly via file:// URI if MediaStore content:// failed
+            if (currentItem != null && songId > 0L && retriedFileFallbackForId != songId && filePath.isNotBlank()) {
+                val file = File(filePath)
+                if (file.exists() && file.canRead()) {
+                    retriedFileFallbackForId = songId
+                    val fallbackUri = Uri.fromFile(file)
+                    val fallbackItem = currentItem.buildUpon()
+                        .setUri(fallbackUri)
+                        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(fallbackUri).build())
+                        .setMimeType(null)
+                        .build()
+                    val idx = player.currentMediaItemIndex.coerceAtLeast(0)
+                    player.replaceMediaItem(idx, fallbackItem)
+                    player.prepare()
+                    player.playWhenReady = true
+                    player.play()
+                    return
+                }
+            }
+
+            val title = currentItem?.mediaMetadata?.title?.toString() ?: "audio file"
             container.playbackErrors.tryEmit("Unable to play \"$title\" (${error.errorCodeName})")
             if (currentSkipCorrupted && player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
@@ -456,12 +536,12 @@ class AuralMediaService : MediaLibraryService() {
             if (!settings.resumeLastOnLaunch) return@launch
             val saved = container.preferences.getSavedPlaybackState()
             if (saved.queueIds.isEmpty()) return@launch
-            val library = withContext(Dispatchers.IO) {
-                container.repository.songsFlow.first()
-            }
+            val library = withContext(Dispatchers.IO) { container.repository.songsFlow.first() }
+            if (hasExplicitPlaybackRequest || player.mediaItemCount > 0) return@launch
             val byId = library.associateBy { it.id }
             val items = saved.queueIds.mapNotNull { byId[it]?.toMediaItem() }
             if (items.isEmpty()) return@launch
+            if (hasExplicitPlaybackRequest || player.mediaItemCount > 0) return@launch
             val safeIndex = saved.currentIndex.coerceIn(0, items.lastIndex)
             player.shuffleModeEnabled = saved.shuffleEnabled
             player.repeatMode = when (saved.repeatMode) {
@@ -474,6 +554,25 @@ class AuralMediaService : MediaLibraryService() {
             player.playWhenReady = false
             pushWidgetUpdate()
         }
+    }
+
+    private suspend fun resolveMediaItems(mediaItems: List<MediaItem>): MutableList<MediaItem> {
+        val songsById = withContext(Dispatchers.IO) {
+            container.repository.songsFlow.first().associateBy { it.id }
+        }
+        return mediaItems.mapNotNull { item ->
+            val reqUri = item.requestMetadata.mediaUri
+            val id = item.mediaId.toLongOrNull()
+            when {
+                item.localConfiguration != null -> item
+                id != null && songsById[id] != null -> songsById[id]!!.toMediaItem()
+                id != null && id > 0L -> withContext(Dispatchers.IO) {
+                    container.repository.getSongOnce(id)?.toMediaItem()
+                }
+                reqUri != null -> item.buildUpon().setUri(reqUri).build()
+                else -> null
+            }
+        }.toMutableList()
     }
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
@@ -594,14 +693,23 @@ class AuralMediaService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             val future = com.google.common.util.concurrent.SettableFuture.create<MutableList<MediaItem>>()
             serviceScope.launch {
-                val songsById = withContext(Dispatchers.IO) {
-                    container.repository.songsFlow.first().associateBy { it.id }
-                }
-                val resolved = mediaItems.mapNotNull { item ->
-                    if (item.localConfiguration != null) item
-                    else item.mediaId.toLongOrNull()?.let { id -> songsById[id]?.toMediaItem() }
-                }.toMutableList()
-                future.set(resolved)
+                future.set(resolveMediaItems(mediaItems))
+            }
+            return future
+        }
+
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val future = com.google.common.util.concurrent.SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            serviceScope.launch {
+                val resolved = resolveMediaItems(mediaItems)
+                val safeIdx = if (resolved.isEmpty()) 0 else startIndex.coerceIn(0, resolved.lastIndex)
+                future.set(MediaSession.MediaItemsWithStartPosition(resolved, safeIdx, startPositionMs.coerceAtLeast(0L)))
             }
             return future
         }
@@ -639,6 +747,9 @@ class AuralMediaService : MediaLibraryService() {
 }
 
 fun Song.toMediaItem(): MediaItem {
+    val uri = runCatching { Uri.parse(contentUri) }.getOrNull()
+        ?: Uri.fromFile(File(filePath))
+
     val metadata = MediaMetadata.Builder()
         .setTitle(title)
         .setArtist(artist)
@@ -659,10 +770,11 @@ fun Song.toMediaItem(): MediaItem {
         )
         .build()
 
+    // Omit setMimeType so ExoPlayer sniffs MP3/FLAC/WAV/AAC/OGG/Opus/M4A reliably
     return MediaItem.Builder()
         .setMediaId(id.toString())
-        .setUri(Uri.parse(contentUri))
-        .setMimeType(mimeType.takeIf { it.startsWith("audio/") })
+        .setUri(uri)
+        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
         .setMediaMetadata(metadata)
         .build()
 }

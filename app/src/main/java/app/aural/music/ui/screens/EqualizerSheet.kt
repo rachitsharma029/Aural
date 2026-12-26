@@ -78,7 +78,7 @@ fun EqualizerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isAmoled) Color(0xFF000000) else if (colors.isDark) Color(0xF512121A) else Color(0xFAFFFFFF)
+        containerColor = colors.surfaceElevated
     ) {
         Column(
             modifier = Modifier
@@ -265,7 +265,7 @@ fun EqualizerSheet(
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Save Custom Preset", color = colors.textPrimary) },
             text = {
                 OutlinedTextField(value = presetName, onValueChange = { presetName = it }, label = { Text("Preset name") }, singleLine = true, modifier = Modifier.fillMaxWidth())

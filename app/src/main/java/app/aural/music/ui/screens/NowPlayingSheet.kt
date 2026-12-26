@@ -220,16 +220,6 @@ fun NowPlayingSheet(
                                         .fillMaxWidth(0.90f)
                                         .aspectRatio(1f)
                                         .scale(artScale)
-                                        .then(
-                                            if (colors.glowEnabled) {
-                                                Modifier.shadow(
-                                                    elevation = if (colors.isAmoled) 36.dp else 28.dp,
-                                                    shape = RoundedCornerShape(34.dp),
-                                                    ambientColor = colors.accent,
-                                                    spotColor = colors.accent
-                                                )
-                                            } else Modifier
-                                        )
                                 ) {
                                     ArtworkThumbnail(
                                         artworkUri = song.displayArtworkUri,

@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aural.music.model.AccentPreset
-import app.aural.music.model.BlurIntensity
 import app.aural.music.model.DuplicateGroup
 import app.aural.music.model.FolderGroup
 import app.aural.music.model.LibraryStats
@@ -127,7 +126,7 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AuralDotBadge(text = "Aural v2.0.0 · M3 Expressive")
+                AuralDotBadge(text = "Aural v2.1.0 · Solid iOS Bold")
                 Text("Settings", style = MaterialTheme.typography.displayLarge, color = colors.textPrimary)
             }
         }
@@ -141,14 +140,14 @@ fun SettingsScreen(
                         val selected = settings.themeMode == mode
                         val previewBg = when (mode) {
                             ThemeMode.AMOLED -> Color(0xFF000000)
-                            ThemeMode.DARK -> Color(0xFF14141D)
-                            ThemeMode.LIGHT -> Color(0xFFF3F4F8)
-                            ThemeMode.SYSTEM -> Color(0xFF282834)
+                            ThemeMode.DARK -> Color(0xFF1C1C22)
+                            ThemeMode.LIGHT -> Color(0xFFF2F2F7)
+                            ThemeMode.SYSTEM -> Color(0xFF2E2E38)
                         }
                         val previewText = if (mode == ThemeMode.LIGHT) Color(0xFF0A0A0E) else Color.White
                         GlassCard(
                             tinted = selected,
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             padding = PaddingValues(vertical = 10.dp, horizontal = 6.dp),
                             onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
                             modifier = Modifier.weight(1f)
@@ -162,10 +161,7 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .size(28.dp)
                                         .clip(CircleShape)
-                                        .background(previewBg)
-                                        .then(
-                                            if (selected) Modifier.padding(2.dp) else Modifier
-                                        ),
+                                        .background(previewBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
@@ -197,17 +193,6 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Glass Blur Intensity", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BlurIntensity.entries.forEach { blur ->
-                        GlassPill(
-                            label = blur.label,
-                            selected = settings.blurIntensity == blur,
-                            onClick = { onUpdateSettings { it.copy(blurIntensity = blur) } }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
                 Text("Visualizer Style", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(VisualizerStyle.entries) { style ->
@@ -218,12 +203,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-                SettingsToggleRow(
-                    title = "Glowing AMOLED Icons & Shadows",
-                    subtitle = "Subtle radiant accent glow on OLED pure-black controls",
-                    checked = settings.glowEffectsEnabled,
-                    onCheckedChange = { v -> onUpdateSettings { it.copy(glowEffectsEnabled = v) } }
-                )
                 SettingsToggleRow(
                     title = "OLED-Optimized Dark Widgets",
                     subtitle = "Use true #000000 pure-black widget surfaces",
@@ -240,7 +219,7 @@ fun SettingsScreen(
                 }
                 SettingsToggleRow(
                     title = "Smooth Animations",
-                    subtitle = "Expressive morphing controls and breathing album artwork",
+                    subtitle = "Expressive morphing controls and artwork scale animations",
                     checked = settings.animationsEnabled,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(animationsEnabled = v) } }
                 )
@@ -487,7 +466,7 @@ fun SettingsScreen(
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.Info,
-                    title = "About Aural v2.0.0",
+                    title = "About Aural v2.1.0",
                     subtitle = "Changelog, developer info & build details",
                     onClick = { showInfoDialog = true }
                 )
@@ -504,7 +483,7 @@ fun SettingsScreen(
     if (showDuplicatesDialog) {
         AlertDialog(
             onDismissRequest = { showDuplicatesDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Duplicate Tracks", color = colors.textPrimary) },
             text = {
                 if (isDetectingDuplicates) {
@@ -541,7 +520,7 @@ fun SettingsScreen(
     if (showHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showHistoryDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Playback History", color = colors.textPrimary) },
             text = {
                 if (history.isEmpty()) {
@@ -578,7 +557,7 @@ fun SettingsScreen(
         val decoders = remember { Formatters.listSupportedAudioDecoders() }
         AlertDialog(
             onDismissRequest = { showDecodersDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Audio Decoders", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -586,7 +565,7 @@ fun SettingsScreen(
                         Column {
                             Text(
                                 "${if (dec.supported) "●" else "○"} ${dec.label} (${dec.mimeType})",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = if (dec.supported) colors.textPrimary else colors.textTertiary
                             )
                             Text(dec.decoderName, style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
@@ -603,24 +582,24 @@ fun SettingsScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
-            title = { Text("Aural v2.0.0", color = colors.textPrimary) },
+            containerColor = colors.surfaceCard,
+            title = { Text("Aural v2.1.0", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Offline-first Android music player crafted with Material 3 Expressive design, iOS-inspired SF-style bold typography, and true Pure AMOLED #000000 optimization.",
+                        "Offline-first Android music player with crisp solid iOS-inspired UI, bold Inter v4 SF Pro Display-style typography, and true Pure AMOLED #000000 mode.",
                         color = colors.textSecondary
                     )
                     Text("DEVELOPER", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text("rachitsharma029 · GitHub Release v2.0.0", color = colors.textPrimary)
-                    Text("CHANGELOG v2.0.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                    Text("rachitsharma029 · GitHub Release v2.1.0", color = colors.textPrimary)
+                    Text("CHANGELOG v2.1.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     Text(
-                        "• Material 3 Expressive UI + bundled Inter v4 SF Pro Display-style font\n" +
-                            "• True Pure AMOLED (#000000) mode + Light / Dark / System switching\n" +
-                            "• Material You dynamic colors (Android 12+) & radiant icon glow\n" +
-                            "• New local Profile page with avatar, stats, format bars & activity\n" +
-                            "• Interactive 2×2, 4×2, 4×4, Recently Played & Favorites OLED widgets\n" +
-                            "• Morphing Play/Pause button, skeleton loading & custom bold icons",
+                        "• Fixed music playback: in-process service bridge, no 1MB queue limit\n" +
+                            "• Auto-fallback decoder & content:// → file:// URI retry on playback errors\n" +
+                            "• Removed forced MIME-type override & lazy AudioFX prevents HAL silencing\n" +
+                            "• Removed all Liquid Glass, blur, and translucent glow effects\n" +
+                            "• Crisp solid Light / Dark / Pure AMOLED surfaces\n" +
+                            "• Bold iOS SF Pro Display-style typography (Inter v4 Bold/ExtraBold) everywhere",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )
@@ -635,7 +614,7 @@ fun SettingsScreen(
     if (showLicensesDialog) {
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Open-Source Licenses", color = colors.textPrimary) },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

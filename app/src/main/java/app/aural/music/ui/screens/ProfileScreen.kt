@@ -48,8 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -129,13 +127,8 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .size(76.dp)
-                                .then(
-                                    if (colors.glowEnabled) Modifier.shadow(16.dp, CircleShape, ambientColor = colors.accent, spotColor = colors.accent)
-                                    else Modifier
-                                )
                                 .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(colors.accent, colors.accentSecondary)))
-                                .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                                .background(colors.accent)
                                 .clickable {
                                     avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                 },
@@ -256,7 +249,7 @@ fun ProfileScreen(
                                             .fillMaxWidth(count.toFloat() / maxCount.toFloat())
                                             .fillMaxHeight()
                                             .clip(CircleShape)
-                                            .background(Brush.horizontalGradient(listOf(colors.accent, colors.accentSecondary)))
+                                            .background(colors.accent)
                                     )
                                 }
                             }
@@ -336,7 +329,7 @@ fun ProfileScreen(
         var name by remember { mutableStateOf(settings.profileName) }
         AlertDialog(
             onDismissRequest = { showEditName = false },
-            containerColor = if (colors.isAmoled) Color(0xFF0E0E12) else if (colors.isDark) Color(0xFF1A1A22) else Color.White,
+            containerColor = colors.surfaceCard,
             title = { Text("Edit Local Profile", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

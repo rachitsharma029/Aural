@@ -61,15 +61,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -111,9 +108,7 @@ fun rememberAuralHaptic(): () -> Unit {
 }
 
 /**
- * Ambient background:
- * - Pure AMOLED mode: true OLED #000000 black with only an ultra-subtle optional accent glow aura.
- * - Dark / Light mode: blurred artwork backdrop + rich radial color gradients.
+ * Clean solid opaque background — NO blur, NO frosted wash, NO glassmorphism.
  */
 @Composable
 fun AmbientArtworkBackground(
@@ -123,81 +118,16 @@ fun AmbientArtworkBackground(
     amoledAllowSubtleAura: Boolean = false
 ) {
     val colors = LocalAuralColors.current
-    val blurRadius = (colors.blurIntensity.radiusDp * 2.4f).dp
-    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
-        if (colors.isAmoled) {
-            if (amoledAllowSubtleAura && colors.glowEnabled) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                colors.accent.copy(alpha = 0.22f * intensity.coerceAtMost(1.2f)),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.26f),
-                            radius = size.width * 0.92f
-                        )
-                    )
-                }
-            }
-        } else {
-            if (artworkUri != null) {
-                AsyncImage(
-                    model = artworkUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha((if (colors.isDark) 0.26f else 0.14f) * intensity)
-                        .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(blurRadius) else Modifier)
-                )
-            }
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            colors.accent.copy(alpha = (if (colors.isDark) 0.22f else 0.13f) * intensity),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * 0.18f, h * 0.10f),
-                        radius = w * 0.95f
-                    )
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            colors.accentSecondary.copy(alpha = (if (colors.isDark) 0.16f else 0.10f) * intensity),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * 0.88f, h * 0.65f),
-                        radius = w * 0.88f
-                    )
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.55f to colors.background.copy(alpha = if (colors.isDark) 0.40f else 0.28f),
-                            1f to colors.background.copy(alpha = if (colors.isDark) 0.88f else 0.72f)
-                        )
-                    )
-            )
-        }
-    }
+    Box(modifier = modifier.fillMaxSize().background(colors.background))
 }
 
 /**
- * Material 3 Expressive + iOS Glassmorphism + AMOLED card surface.
+ * Solid, crisp rounded Apple Music / iOS card — zero translucency or blur.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     tinted: Boolean = false,
     padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
@@ -208,39 +138,24 @@ fun GlassCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.972f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-        label = "glassCardScale"
+        targetValue = if (pressed && colors.animationsEnabled) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+        label = "cardScale"
     )
-    val bgBrush = when {
-        tinted -> Brush.verticalGradient(
-            listOf(
-                colors.accent.copy(alpha = if (colors.isAmoled) 0.22f else if (colors.isDark) 0.30f else 0.16f),
-                if (colors.isAmoled) Color(0xFF0A0A0E) else colors.glassFillBottom
-            )
-        )
-        colors.isAmoled -> Brush.verticalGradient(
-            listOf(Color(0xFF0F0F14), Color(0xFF07070A))
-        )
-        else -> Brush.verticalGradient(listOf(colors.glassFillTop, colors.glassFillBottom))
-    }
-    val borderBrush = Brush.verticalGradient(
-        if (tinted && colors.isAmoled && colors.glowEnabled) {
-            listOf(colors.accent.copy(alpha = 0.55f), colors.glassBorderBottom)
-        } else {
-            listOf(colors.glassBorderTop, colors.glassBorderBottom)
-        }
-    )
+    val bgColor = if (tinted) colors.accentSoft else colors.surfaceCard
+    val borderColor = if (tinted) colors.accent.copy(alpha = 0.45f) else colors.borderSubtle
+
     Box(
         modifier = modifier
             .scale(scale)
             .then(
-                if (!colors.isDark) Modifier.shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.06f))
-                else Modifier
+                if (!colors.isDark) {
+                    Modifier.shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.05f))
+                } else Modifier
             )
             .clip(shape)
-            .background(bgBrush, shape)
-            .border(width = 0.85.dp, brush = borderBrush, shape = shape)
+            .background(bgColor, shape)
+            .border(width = 0.8.dp, color = borderColor, shape = shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -275,36 +190,16 @@ fun GlassIconButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.86f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && colors.animationsEnabled) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "iconBtnScale"
     )
-    val bg = when {
-        filled -> Brush.linearGradient(listOf(fillColor, fillColor.copy(alpha = 0.82f)))
-        colors.isAmoled -> Brush.verticalGradient(listOf(Color(0xFF15151B), Color(0xFF0A0A0E)))
-        else -> Brush.verticalGradient(listOf(colors.glassFillTop, colors.glassFillBottom))
-    }
     Box(
         modifier = modifier
             .size(size)
             .scale(scale)
-            .then(
-                if (filled && colors.glowEnabled) {
-                    Modifier.shadow(14.dp, CircleShape, ambientColor = fillColor, spotColor = fillColor)
-                } else Modifier
-            )
             .clip(CircleShape)
-            .background(bg, CircleShape)
-            .border(
-                width = 0.85.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        if (filled) Color.White.copy(alpha = 0.45f) else colors.glassBorderTop,
-                        colors.glassBorderBottom
-                    )
-                ),
-                shape = CircleShape
-            )
+            .background(if (filled) fillColor else colors.surfaceSubtle, CircleShape)
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interactionSource,
@@ -326,8 +221,7 @@ fun GlassIconButton(
 }
 
 /**
- * Material 3 Expressive morphing Play/Pause control:
- * Morphs smoothly between Circle (paused) and rounded squircle (playing) with spring feedback.
+ * Bold solid morphing Play/Pause control (Circle <-> Squircle).
  */
 @Composable
 fun ExpressivePlayButton(
@@ -342,13 +236,13 @@ fun ExpressivePlayButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.90f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && colors.animationsEnabled) 0.91f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
         label = "playScale"
     )
     val corner by animateDpAsState(
-        targetValue = if (isPlaying) size * 0.32f else size / 2f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (isPlaying) size * 0.30f else size / 2f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
         label = "playMorph"
     )
     val shape = RoundedCornerShape(corner)
@@ -356,16 +250,8 @@ fun ExpressivePlayButton(
         modifier = modifier
             .size(size)
             .scale(scale)
-            .then(
-                if (colors.glowEnabled) {
-                    Modifier.shadow(22.dp, shape, ambientColor = colors.accent, spotColor = colors.accent)
-                } else Modifier
-            )
             .clip(shape)
-            .background(
-                Brush.linearGradient(listOf(colors.accent, colors.accentSecondary))
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.38f), shape)
+            .background(colors.accent, shape)
             .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }
             .clickable(
                 interactionSource = interactionSource,
@@ -397,33 +283,24 @@ fun GlassPill(
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
     val bgColor by animateColorAsState(
-        targetValue = when {
-            selected -> colors.accent
-            colors.isAmoled -> Color(0xFF101016)
-            else -> colors.glassFillTop.copy(alpha = if (colors.isDark) 0.18f else 0.78f)
-        },
-        animationSpec = tween(if (colors.animationsEnabled) 200 else 0),
+        targetValue = if (selected) colors.accent else colors.surfaceSubtle,
+        animationSpec = tween(if (colors.animationsEnabled) 180 else 0),
         label = "pillBg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (selected) Color.White else colors.textSecondary,
-        animationSpec = tween(if (colors.animationsEnabled) 200 else 0),
+        targetValue = if (selected) Color.White else colors.textPrimary,
+        animationSpec = tween(if (colors.animationsEnabled) 180 else 0),
         label = "pillText"
     )
     Row(
         modifier = modifier
             .clip(CircleShape)
             .background(bgColor, CircleShape)
-            .border(
-                width = 0.8.dp,
-                color = if (selected) Color.White.copy(alpha = 0.35f) else colors.glassBorderTop.copy(alpha = 0.55f),
-                shape = CircleShape
-            )
             .clickable(role = Role.Tab) {
                 haptic()
                 onClick()
             }
-            .padding(horizontal = 15.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -437,8 +314,9 @@ fun GlassPill(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp
             ),
             color = textColor,
             maxLines = 1
@@ -455,7 +333,7 @@ fun AuralDotBadge(
     val colors = LocalAuralColors.current
     val pulse = if (isLive && colors.animationsEnabled) {
         rememberInfiniteTransition(label = "dotPulse").animateFloat(
-            initialValue = 0.45f,
+            initialValue = 0.50f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "dotAlpha"
@@ -470,16 +348,12 @@ fun AuralDotBadge(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .then(
-                    if (colors.glowEnabled && isLive) Modifier.shadow(6.dp, CircleShape, ambientColor = colors.accent, spotColor = colors.accent)
-                    else Modifier
-                )
                 .clip(CircleShape)
                 .background(colors.accent.copy(alpha = pulse))
         )
         Text(
             text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
             color = colors.textSecondary
         )
     }
@@ -537,14 +411,14 @@ fun SectionHeader(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.accent,
                     modifier = Modifier.padding(bottom = 2.dp)
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = colors.textPrimary
             )
         }
@@ -566,7 +440,7 @@ fun SectionHeader(
 fun ArtworkThumbnail(
     artworkUri: String?,
     size: Dp = 52.dp,
-    cornerRadius: Dp = 15.dp,
+    cornerRadius: Dp = 14.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAuralColors.current
@@ -576,17 +450,7 @@ fun ArtworkThumbnail(
     Box(
         modifier = sizedModifier
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        colors.accentSoft,
-                        if (colors.isAmoled) Color(0xFF0C0C10)
-                        else if (colors.isDark) Color(0xFF1A1A22)
-                        else Color(0xFFE6E8EF)
-                    )
-                )
-            )
-            .border(0.65.dp, colors.glassBorderTop.copy(alpha = 0.40f), shape),
+            .background(colors.surfaceSubtle),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -620,7 +484,7 @@ fun SongRow(
 ) {
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -628,13 +492,12 @@ fun SongRow(
             .background(
                 when {
                     isSelected -> colors.accentSoft
-                    isCurrent && colors.isAmoled -> Color(0xFF0E0E14)
-                    isCurrent -> colors.glassFillTop.copy(alpha = if (colors.isDark) 0.16f else 0.78f)
+                    isCurrent -> colors.surfaceCard
                     else -> Color.Transparent
                 }
             )
             .then(
-                if (isCurrent) Modifier.border(0.7.dp, colors.accent.copy(alpha = 0.45f), shape) else Modifier
+                if (isCurrent) Modifier.border(0.9.dp, colors.accent.copy(alpha = 0.5f), shape) else Modifier
             )
             .combinedClickable(
                 onClick = {
@@ -658,13 +521,13 @@ fun SongRow(
             )
         }
         Box {
-            ArtworkThumbnail(artworkUri = song.displayArtworkUri, size = 52.dp, cornerRadius = 14.dp)
+            ArtworkThumbnail(artworkUri = song.displayArtworkUri, size = 52.dp, cornerRadius = 13.dp)
             if (isCurrent) {
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.Black.copy(alpha = 0.52f)),
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color.Black.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center
                 ) {
                     MiniEqualizerBars(isPlaying = isPlaying, tint = colors.accent)
@@ -675,7 +538,7 @@ fun SongRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = if (isCurrent) colors.accent else colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -683,11 +546,11 @@ fun SongRow(
             Spacer(Modifier.height(1.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -696,12 +559,12 @@ fun SongRow(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(colors.divider)
+                        .background(colors.surfaceSubtle)
                         .padding(horizontal = 5.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = song.format,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.3.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.2.sp),
                         color = colors.textTertiary
                     )
                 }
@@ -752,7 +615,7 @@ fun GlassSeekBar(
     var dragFraction by remember { mutableFloatStateOf(progress) }
     val displayFraction = (if (isDragging) dragFraction else progress).coerceIn(0f, 1f)
     val trackHeight by animateDpAsState(if (isDragging) 10.dp else 6.dp, label = "trackH")
-    val thumbRadius by animateDpAsState(if (isDragging) 10.dp else 6.5.dp, label = "thumbR")
+    val thumbRadius by animateDpAsState(if (isDragging) 10.dp else 7.dp, label = "thumbR")
     val density = LocalDensity.current
 
     Canvas(
@@ -789,7 +652,7 @@ fun GlassSeekBar(
         val corner = CornerRadius(hPx / 2f, hPx / 2f)
 
         drawRoundRect(
-            color = if (colors.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.13f),
+            color = colors.surfaceSubtle,
             topLeft = Offset(0f, top),
             size = Size(size.width, hPx),
             cornerRadius = corner
@@ -797,21 +660,14 @@ fun GlassSeekBar(
         val fillW = (size.width * displayFraction).coerceIn(0f, size.width)
         if (fillW > 0f) {
             drawRoundRect(
-                brush = Brush.horizontalGradient(listOf(colors.accent, colors.accentSecondary)),
+                color = colors.accent,
                 topLeft = Offset(0f, top),
                 size = Size(fillW, hPx),
                 cornerRadius = corner
             )
         }
-        if (colors.glowEnabled) {
-            drawCircle(
-                color = colors.accent.copy(alpha = 0.35f),
-                radius = rPx * 1.8f,
-                center = Offset(fillW.coerceIn(rPx, size.width - rPx), yCenter)
-            )
-        }
         drawCircle(
-            color = Color.White,
+            color = if (colors.isDark) Color.White else colors.accent,
             radius = rPx,
             center = Offset(fillW.coerceIn(rPx, size.width - rPx), yCenter)
         )
@@ -826,6 +682,9 @@ enum class MainNavTab(val label: String, val icon: ImageVector) {
     SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
+/**
+ * Clean solid opaque mini-player bar (zero glass/blur).
+ */
 @Composable
 fun GlassMiniPlayer(
     song: Song,
@@ -840,37 +699,16 @@ fun GlassMiniPlayer(
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
     var dragAccumulator by remember { mutableFloatStateOf(0f) }
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(22.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
-            .then(
-                if (colors.glowEnabled && colors.isAmoled) {
-                    Modifier.shadow(16.dp, shape, ambientColor = colors.accent.copy(alpha = 0.35f), spotColor = colors.accent.copy(alpha = 0.35f))
-                } else if (!colors.isDark) {
-                    Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.10f))
-                } else Modifier
-            )
+            .shadow(if (colors.isDark) 8.dp else 10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.18f))
             .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    when {
-                        colors.isAmoled -> listOf(Color(0xF20D0D12), Color(0xF8050507))
-                        colors.isDark -> listOf(Color(0xE020202A), Color(0xE8131319))
-                        else -> listOf(Color(0xF2FFFFFF), Color(0xE8F3F4F9))
-                    }
-                )
-            )
-            .border(
-                width = 0.9.dp,
-                brush = Brush.verticalGradient(
-                    if (colors.isAmoled && colors.glowEnabled) listOf(colors.accent.copy(alpha = 0.42f), colors.glassBorderBottom)
-                    else listOf(colors.glassBorderTop, colors.glassBorderBottom)
-                ),
-                shape = shape
-            )
+            .background(colors.surfaceElevated, shape)
+            .border(width = 0.9.dp, color = colors.borderSubtle, shape = shape)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragAccumulator = 0f },
@@ -896,13 +734,13 @@ fun GlassMiniPlayer(
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ArtworkThumbnail(artworkUri = song.displayArtworkUri, size = 48.dp, cornerRadius = 14.dp)
+                ArtworkThumbnail(artworkUri = song.displayArtworkUri, size = 48.dp, cornerRadius = 12.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Bold),
                             color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -914,7 +752,7 @@ fun GlassMiniPlayer(
                     }
                     Text(
                         text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -924,8 +762,8 @@ fun GlassMiniPlayer(
                     icon = if (isPlaying) AuralIcons.PauseBold else AuralIcons.PlayBold,
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     onClick = onPlayPause,
-                    size = 42.dp,
-                    iconSize = 20.dp,
+                    size = 40.dp,
+                    iconSize = 19.dp,
                     filled = true
                 )
                 Spacer(Modifier.width(6.dp))
@@ -934,26 +772,29 @@ fun GlassMiniPlayer(
                     contentDescription = "Next track",
                     onClick = onNext,
                     size = 38.dp,
-                    iconSize = 19.dp
+                    iconSize = 18.dp
                 )
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp)
-                    .background(colors.divider)
+                    .height(3.dp)
+                    .background(colors.surfaceSubtle)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                         .fillMaxHeight()
-                        .background(Brush.horizontalGradient(listOf(colors.accent, colors.accentSecondary)))
+                        .background(colors.accent)
                 )
             }
         }
     }
 }
 
+/**
+ * Clean solid opaque bottom navigation bar (zero translucency/glass).
+ */
 @Composable
 fun FloatingBottomNav(
     selectedTab: MainNavTab,
@@ -966,7 +807,7 @@ fun FloatingBottomNav(
     var containerWidthPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val activeIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
-    val shape = RoundedCornerShape(34.dp)
+    val shape = RoundedCornerShape(30.dp)
 
     Box(
         modifier = modifier
@@ -977,26 +818,11 @@ fun FloatingBottomNav(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp)
-                .then(
-                    if (!colors.isDark) Modifier.shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.08f))
-                    else Modifier
-                )
+                .height(64.dp)
+                .shadow(if (colors.isDark) 6.dp else 10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.14f))
                 .clip(shape)
-                .background(
-                    Brush.verticalGradient(
-                        when {
-                            colors.isAmoled -> listOf(Color(0xF50B0B10), Color(0xFA030305))
-                            colors.isDark -> listOf(Color(0xDE1E1E28), Color(0xEC111117))
-                            else -> listOf(Color(0xF2FFFFFF), Color(0xE8F1F2F7))
-                        }
-                    )
-                )
-                .border(
-                    width = 0.9.dp,
-                    brush = Brush.verticalGradient(listOf(colors.glassBorderTop, colors.glassBorderBottom)),
-                    shape = shape
-                )
+                .background(colors.surfaceElevated, shape)
+                .border(width = 0.9.dp, color = colors.borderSubtle, shape = shape)
                 .padding(5.dp)
                 .onSizeChanged { containerWidthPx = it.width.toFloat() }
         ) {
@@ -1004,7 +830,7 @@ fun FloatingBottomNav(
                 val tabWidthDp = with(density) { (containerWidthPx / tabs.size).toDp() }
                 val indicatorOffset by animateDpAsState(
                     targetValue = tabWidthDp * activeIndex,
-                    animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow),
                     label = "navPillOffset"
                 )
                 Box(
@@ -1012,18 +838,8 @@ fun FloatingBottomNav(
                         .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                         .width(tabWidthDp)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(29.dp))
-                        .background(
-                            if (colors.isAmoled) colors.accent.copy(alpha = 0.20f)
-                            else if (colors.isDark) Color.White.copy(alpha = 0.14f)
-                            else colors.accent.copy(alpha = 0.14f)
-                        )
-                        .border(
-                            0.8.dp,
-                            if (colors.isAmoled || !colors.isDark) colors.accent.copy(alpha = 0.42f)
-                            else Color.White.copy(alpha = 0.22f),
-                            RoundedCornerShape(29.dp)
-                        )
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(colors.accentSoft)
                 )
             }
             Row(modifier = Modifier.fillMaxSize()) {
@@ -1031,14 +847,14 @@ fun FloatingBottomNav(
                     val active = tab == selectedTab
                     val tint by animateColorAsState(
                         targetValue = if (active) colors.accent else colors.textTertiary,
-                        animationSpec = tween(if (colors.animationsEnabled) 200 else 0),
+                        animationSpec = tween(if (colors.animationsEnabled) 180 else 0),
                         label = "tabTint"
                     )
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(29.dp))
+                            .clip(RoundedCornerShape(25.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -1061,8 +877,8 @@ fun FloatingBottomNav(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 9.5.sp,
-                                letterSpacing = 0.1.sp,
-                                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold
+                                letterSpacing = 0.sp,
+                                fontWeight = FontWeight.ExtraBold
                             ),
                             color = tint,
                             maxLines = 1
