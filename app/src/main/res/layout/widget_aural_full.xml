@@ -10,8 +10,8 @@
 
     <ImageView
         android:id="@+id/widget_art"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
+        android:layout_width="78dp"
+        android:layout_height="78dp"
         android:contentDescription="@string/widget_cd_artwork"
         android:scaleType="centerCrop"
         android:src="@drawable/ic_music_note_art" />
@@ -26,7 +26,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.16"
+            android:letterSpacing="0.14"
             android:text="@string/widget_brand_tag"
             android:textColor="#99FFFFFF"
             android:textSize="11sp"
@@ -92,6 +92,17 @@
                 android:padding="7dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_next" />
+
+            <ImageButton
+                android:id="@+id/widget_fav"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/widget_btn_bg"
+                android:contentDescription="@string/widget_cd_fav"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_heart_outline" />
         </LinearLayout>
     </LinearLayout>
 

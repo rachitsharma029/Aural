@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by viewModel.settings.collectAsState()
             val isDark = when (settings.themeMode) {
-                ThemeMode.DARK -> true
+                ThemeMode.AMOLED, ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }

@@ -128,6 +128,48 @@
                 android:resource="@xml/widget_full_info" />
         </receiver>
 
+        <!-- 4x4 Immersive AMOLED Home Widget -->
+        <receiver
+            android:name=".widget.AuralWidgetLargeProvider"
+            android:exported="true"
+            android:label="@string/widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.aural.music.WIDGET_ACTION" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_large_info" />
+        </receiver>
+
+        <!-- 4x2 Recently Played AMOLED Widget -->
+        <receiver
+            android:name=".widget.AuralWidgetRecentProvider"
+            android:exported="true"
+            android:label="@string/widget_recent_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.aural.music.WIDGET_ACTION" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recent_info" />
+        </receiver>
+
+        <!-- 4x2 Favorite Songs AMOLED Widget -->
+        <receiver
+            android:name=".widget.AuralWidgetFavoritesProvider"
+            android:exported="true"
+            android:label="@string/widget_favorites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.aural.music.WIDGET_ACTION" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorites_info" />
+        </receiver>
+
         <!-- FileProvider for safe sharing & artwork/export URIs -->
         <provider
             android:name="androidx.core.content.FileProvider"

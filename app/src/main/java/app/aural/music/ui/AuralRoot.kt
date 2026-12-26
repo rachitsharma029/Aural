@@ -54,6 +54,7 @@ import app.aural.music.ui.screens.MetadataEditorDialog
 import app.aural.music.ui.screens.NowPlayingSheet
 import app.aural.music.ui.screens.PermissionScreen
 import app.aural.music.ui.screens.PlaylistEditorDialog
+import app.aural.music.ui.screens.ProfileScreen
 import app.aural.music.ui.screens.SearchScreen
 import app.aural.music.ui.screens.SettingsScreen
 import app.aural.music.ui.screens.SleepTimerDialog
@@ -94,6 +95,7 @@ fun AuralRoot(
     val visualizerFrame by viewModel.visualizerFrame.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
     val scanStatus by viewModel.scanStatus.collectAsState()
+    val scanError by viewModel.scanError.collectAsState()
     val duplicates by viewModel.duplicates.collectAsState()
     val isDetectingDuplicates by viewModel.isDetectingDuplicates.collectAsState()
     val sleepRemainingMs by viewModel.sleepRemainingMs.collectAsState()
@@ -118,7 +120,6 @@ fun AuralRoot(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // SAF launchers for Backup & M3U
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? -> uri?.let(viewModel::exportBackup) }
@@ -145,9 +146,7 @@ fun AuralRoot(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.toastMessages.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
-        }
+        viewModel.toastMessages.collect { msg -> snackbarHostState.showSnackbar(msg) }
     }
 
     LaunchedEffect(hasStoragePermission, settings.autoScanOnStart) {
@@ -162,7 +161,6 @@ fun AuralRoot(
         )
     }
 
-    // Back gesture closes overlays smoothly before exiting
     BackHandler(enabled = showNowPlaying || activeCollection != null || currentTab != MainNavTab.HOME) {
         when {
             showNowPlaying -> showNowPlaying = false
@@ -178,7 +176,8 @@ fun AuralRoot(
         dynamicSecondary = artworkColors.secondary,
         blurIntensity = settings.blurIntensity,
         animationsEnabled = settings.animationsEnabled,
-        hapticsEnabled = settings.hapticsEnabled
+        hapticsEnabled = settings.hapticsEnabled,
+        glowEnabled = settings.glowEffectsEnabled
     ) {
         if (!hasStoragePermission) {
             PermissionScreen(
@@ -191,8 +190,7 @@ fun AuralRoot(
 
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val hasMiniPlayer = currentSong != null
-        // Reserves exact space so scrollable content never collides with Mini Player or Floating Nav
-        val contentBottomPadding = navBarBottom + 90.dp + (if (hasMiniPlayer) 78.dp else 0.dp)
+        val contentBottomPadding = navBarBottom + 94.dp + (if (hasMiniPlayer) 82.dp else 0.dp)
 
         Box(modifier = Modifier.fillMaxSize()) {
             AmbientArtworkBackground(artworkUri = currentSong?.displayArtworkUri)
@@ -200,14 +198,19 @@ fun AuralRoot(
             when (currentTab) {
                 MainNavTab.HOME -> HomeScreen(
                     songs = songs,
+                    artists = artists,
                     stats = stats,
+                    profileName = settings.profileName,
+                    profileAvatarPath = settings.profileAvatarPath,
                     currentSongId = currentSong?.id,
                     isPlaying = playback.isPlaying,
                     isScanning = isScanning,
+                    scanError = scanError,
                     bottomPadding = contentBottomPadding,
                     onPlayQueue = { list, idx, shuffle -> viewModel.playback.playQueue(list, idx, shuffle) },
                     onOpenSearch = { currentTab = MainNavTab.SEARCH },
                     onOpenLibrary = { currentTab = MainNavTab.LIBRARY },
+                    onOpenProfile = { currentTab = MainNavTab.PROFILE },
                     onRescan = { viewModel.scanLibrary(silent = false) },
                     onSongMore = { menuSong = it },
                     onOpenSmartList = { title, list ->
@@ -277,6 +280,22 @@ fun AuralRoot(
                     onSongMore = { menuSong = it }
                 )
 
+                MainNavTab.PROFILE -> ProfileScreen(
+                    settings = settings,
+                    stats = stats,
+                    history = history,
+                    currentSongId = currentSong?.id,
+                    isPlaying = playback.isPlaying,
+                    bottomPadding = contentBottomPadding,
+                    onUpdateProfileName = viewModel::updateProfileName,
+                    onUpdateProfileAvatar = viewModel::updateProfileAvatar,
+                    onPlayQueue = { list, idx -> viewModel.playback.playQueue(list, idx) },
+                    onSongMore = { menuSong = it },
+                    onOpenEqualizer = { showEqSheet = true },
+                    onExportBackup = { exportBackupLauncher.launch("aural_backup_v2.json") },
+                    onOpenSettings = { currentTab = MainNavTab.SETTINGS }
+                )
+
                 MainNavTab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     stats = stats,
@@ -294,14 +313,14 @@ fun AuralRoot(
                     onDetectDuplicates = viewModel::detectDuplicates,
                     onIncludeFolder = { f -> viewModel.includeFolder(f.path, f.name) },
                     onClearHistory = viewModel::clearHistory,
-                    onExportBackup = { exportBackupLauncher.launch("aural_backup_v1.json") },
+                    onExportBackup = { exportBackupLauncher.launch("aural_backup_v2.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                     onImportM3u = { importM3uLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "text/plain", "*/*")) },
                     onRequestMicPermission = onRequestMicPermission
                 )
             }
 
-            // Floating Mini Player anchored above Floating Bottom Navigation
+            // Floating Mini Player anchored cleanly above 5-tab Floating Navigation Bar
             currentSong?.let { song ->
                 val dur = playback.durationMs.coerceAtLeast(song.durationMs).coerceAtLeast(1L)
                 val progress = (playback.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
@@ -312,7 +331,7 @@ fun AuralRoot(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 84.dp)
+                        .padding(bottom = 86.dp)
                 ) {
                     GlassMiniPlayer(
                         song = song,
@@ -320,7 +339,8 @@ fun AuralRoot(
                         progress = progress,
                         onOpenNowPlaying = { viewModel.refreshAudioOutput(); showNowPlaying = true },
                         onPlayPause = { viewModel.playback.togglePlayPause() },
-                        onNext = { viewModel.playback.next() }
+                        onNext = { viewModel.playback.next() },
+                        onPrevious = { viewModel.playback.previous() }
                     )
                 }
             }

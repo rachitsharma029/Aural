@@ -176,6 +176,7 @@ enum class RepeatModeOption(val label: String) {
 
 @Serializable
 enum class ThemeMode(val label: String) {
+    AMOLED("AMOLED"),
     DARK("Dark"),
     LIGHT("Light"),
     SYSTEM("System")
@@ -183,12 +184,15 @@ enum class ThemeMode(val label: String) {
 
 @Serializable
 enum class AccentPreset(val label: String, val colorHex: Long) {
-    DYNAMIC("Dynamic", 0xFFFF3B30),
-    RED("Red", 0xFFFF3B30),
-    ORANGE("Orange", 0xFFFF6B35),
-    PURPLE("Purple", 0xFFAF7CFF),
-    BLUE("Blue", 0xFF3A9DFF),
-    GREEN("Green", 0xFF30D158)
+    DYNAMIC("Artwork", 0xFFFF375F),
+    MATERIAL_YOU("Material You", 0xFF6750A4),
+    RED("Crimson", 0xFFFF375F),
+    ORANGE("Amber", 0xFFFF6B35),
+    PURPLE("Violet", 0xFFBF5AF2),
+    BLUE("Azure", 0xFF0A84FF),
+    CYAN("Cyan", 0xFF32D2E6),
+    GREEN("Emerald", 0xFF30D158),
+    PINK("Rose", 0xFFFF4F8B)
 }
 
 @Serializable
@@ -259,11 +263,15 @@ data class EqState(
 @Immutable
 @Serializable
 data class UserSettings(
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.AMOLED,
     val accentPreset: AccentPreset = AccentPreset.DYNAMIC,
     val blurIntensity: BlurIntensity = BlurIntensity.MEDIUM,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    val glowEffectsEnabled: Boolean = true,
+    val amoledWidgets: Boolean = true,
+    val profileName: String = "Listener",
+    val profileAvatarPath: String? = null,
     val visualizerStyle: VisualizerStyle = VisualizerStyle.SPECTRUM,
     val shuffleDefault: Boolean = false,
     val repeatDefault: RepeatModeOption = RepeatModeOption.OFF,

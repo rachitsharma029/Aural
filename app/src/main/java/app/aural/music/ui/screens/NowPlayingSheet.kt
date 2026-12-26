@@ -25,32 +25,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +77,8 @@ import app.aural.music.ui.components.AmbientArtworkBackground
 import app.aural.music.ui.components.ArtworkThumbnail
 import app.aural.music.ui.components.AudioVisualizerView
 import app.aural.music.ui.components.AuralDotBadge
+import app.aural.music.ui.components.AuralIcons
+import app.aural.music.ui.components.ExpressivePlayButton
 import app.aural.music.ui.components.GlassCard
 import app.aural.music.ui.components.GlassIconButton
 import app.aural.music.ui.components.GlassPill
@@ -93,7 +88,7 @@ import app.aural.music.util.Formatters
 import java.util.Locale
 
 private enum class NowPlayingPanel(val label: String) {
-    ART("Art"),
+    ART("Artwork"),
     LYRICS("Lyrics"),
     VISUALIZER("Visuals"),
     QUEUE("Queue")
@@ -133,15 +128,19 @@ fun NowPlayingSheet(
     val colors = LocalAuralColors.current
     var panel by remember { mutableStateOf(NowPlayingPanel.ART) }
     val artScale by animateFloatAsState(
-        targetValue = if (playback.isPlaying || !colors.animationsEnabled) 1f else 0.90f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow),
+        targetValue = if (playback.isPlaying || !colors.animationsEnabled) 1f else 0.88f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessLow),
         label = "artBreath"
     )
     val durationMs = playback.durationMs.coerceAtLeast(song.durationMs).coerceAtLeast(1L)
     val progress = (playback.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 
     Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        AmbientArtworkBackground(artworkUri = song.displayArtworkUri, intensity = 1.6f)
+        AmbientArtworkBackground(
+            artworkUri = song.displayArtworkUri,
+            intensity = 1.6f,
+            amoledAllowSubtleAura = true
+        )
 
         Column(
             modifier = Modifier
@@ -162,8 +161,8 @@ fun NowPlayingSheet(
                     icon = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = "Minimize player",
                     onClick = onClose,
-                    size = 42.dp,
-                    iconSize = 24.dp
+                    size = 44.dp,
+                    iconSize = 26.dp
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AuralDotBadge(
@@ -171,11 +170,8 @@ fun NowPlayingSheet(
                         isLive = playback.isPlaying
                     )
                     Spacer(Modifier.height(2.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Rounded.Headphones, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(Icons.Rounded.Headphones, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(13.dp))
                         Text(
                             text = audioOutputName,
                             style = MaterialTheme.typography.labelSmall,
@@ -189,33 +185,26 @@ fun NowPlayingSheet(
                     icon = Icons.Rounded.MoreHoriz,
                     contentDescription = "Track options",
                     onClick = onOpenOverflow,
-                    size = 42.dp,
+                    size = 44.dp,
                     iconSize = 22.dp
                 )
             }
 
-            // Mode selector pills
+            // Mode switcher
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     NowPlayingPanel.entries.forEach { p ->
-                        GlassPill(
-                            label = p.label,
-                            selected = panel == p,
-                            onClick = { panel = p }
-                        )
+                        GlassPill(label = p.label, selected = panel == p, onClick = { panel = p })
                     }
                 }
             }
 
-            // Main adaptive center stage (Art / Lyrics / Visualizer / Queue)
+            // Center stage
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(targetState = panel, label = "npCenter") { target ->
@@ -228,21 +217,30 @@ fun NowPlayingSheet(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.88f)
+                                        .fillMaxWidth(0.90f)
                                         .aspectRatio(1f)
                                         .scale(artScale)
-                                        .shadow(28.dp, RoundedCornerShape(32.dp), ambientColor = colors.accent, spotColor = colors.accent)
+                                        .then(
+                                            if (colors.glowEnabled) {
+                                                Modifier.shadow(
+                                                    elevation = if (colors.isAmoled) 36.dp else 28.dp,
+                                                    shape = RoundedCornerShape(34.dp),
+                                                    ambientColor = colors.accent,
+                                                    spotColor = colors.accent
+                                                )
+                                            } else Modifier
+                                        )
                                 ) {
                                     ArtworkThumbnail(
                                         artworkUri = song.displayArtworkUri,
-                                        size = 340.dp,
-                                        cornerRadius = 32.dp,
+                                        size = androidx.compose.ui.unit.Dp.Unspecified,
+                                        cornerRadius = 34.dp,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
                                 if (visualizerStyle != VisualizerStyle.OFF) {
-                                    Spacer(Modifier.height(14.dp))
-                                    Box(modifier = Modifier.fillMaxWidth(0.75f).height(28.dp)) {
+                                    Spacer(Modifier.height(16.dp))
+                                    Box(modifier = Modifier.fillMaxWidth(0.76f).height(26.dp)) {
                                         AudioVisualizerView(
                                             style = visualizerStyle,
                                             frame = visualizerFrame,
@@ -253,85 +251,69 @@ fun NowPlayingSheet(
                             }
                         }
 
-                        NowPlayingPanel.LYRICS -> {
-                            LyricsPanel(
-                                lyrics = lyrics,
-                                positionMs = playback.positionMs,
-                                onSeek = onSeek,
-                                onEdit = onOpenLyricsEditor
-                            )
-                        }
+                        NowPlayingPanel.LYRICS -> LyricsPanel(
+                            lyrics = lyrics,
+                            positionMs = playback.positionMs,
+                            onSeek = onSeek,
+                            onEdit = onOpenLyricsEditor
+                        )
 
-                        NowPlayingPanel.VISUALIZER -> {
-                            GlassCard(
-                                shape = RoundedCornerShape(28.dp),
-                                padding = PaddingValues(18.dp),
-                                modifier = Modifier.fillMaxSize()
+                        NowPlayingPanel.VISUALIZER -> GlassCard(
+                            shape = RoundedCornerShape(30.dp),
+                            padding = PaddingValues(18.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.SpaceBetween
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = if (visualizerFrame.isLiveCapture) "LIVE FFT CAPTURE" else "AMBIENT AUDIO WAVE",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.accent
-                                        )
-                                        Icon(Icons.Rounded.GraphicEq, null, tint = colors.accent, modifier = Modifier.size(18.dp))
-                                    }
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 18.dp)
-                                    ) {
-                                        AudioVisualizerView(
-                                            style = if (visualizerStyle == VisualizerStyle.OFF) VisualizerStyle.SPECTRUM else visualizerStyle,
-                                            frame = visualizerFrame,
-                                            isPlaying = playback.isPlaying
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            listOf(
-                                                VisualizerStyle.SPECTRUM,
-                                                VisualizerStyle.WAVEFORM,
-                                                VisualizerStyle.DOT_MATRIX
-                                            ).forEach { st ->
-                                                GlassPill(
-                                                    label = st.label,
-                                                    selected = visualizerStyle == st,
-                                                    onClick = { onChangeVisualizerStyle(st) }
-                                                )
-                                            }
+                                    Text(
+                                        text = if (visualizerFrame.isLiveCapture) "LIVE FFT CAPTURE" else "AMOLED AUDIO WAVE",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.accent
+                                    )
+                                    Icon(Icons.Rounded.GraphicEq, null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                                }
+                                Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 18.dp)) {
+                                    AudioVisualizerView(
+                                        style = if (visualizerStyle == VisualizerStyle.OFF) VisualizerStyle.SPECTRUM else visualizerStyle,
+                                        frame = visualizerFrame,
+                                        isPlaying = playback.isPlaying
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf(VisualizerStyle.SPECTRUM, VisualizerStyle.WAVEFORM, VisualizerStyle.DOT_MATRIX).forEach { st ->
+                                            GlassPill(label = st.label, selected = visualizerStyle == st, onClick = { onChangeVisualizerStyle(st) })
                                         }
                                     }
                                 }
                             }
                         }
 
-                        NowPlayingPanel.QUEUE -> {
-                            QueuePanel(
-                                queueSongs = queueSongs,
-                                currentIndex = playback.currentIndex,
-                                onJump = onJumpToQueueIndex,
-                                onRemove = onRemoveQueueItem,
-                                onMove = onMoveQueueItem,
-                                onClearUpcoming = onClearUpcoming,
-                                onSaveAsPlaylist = onSaveQueueAsPlaylist
-                            )
-                        }
+                        NowPlayingPanel.QUEUE -> QueuePanel(
+                            queueSongs = queueSongs,
+                            currentIndex = playback.currentIndex,
+                            onJump = onJumpToQueueIndex,
+                            onRemove = onRemoveQueueItem,
+                            onMove = onMoveQueueItem,
+                            onClearUpcoming = onClearUpcoming,
+                            onSaveAsPlaylist = onSaveQueueAsPlaylist
+                        )
                     }
                 }
             }
 
-            // Track info + Favorite + Seek + Primary controls + Utility dock
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Track Info + Seek + Expressive Transport + Lock-screen-inspired Dock
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -339,7 +321,7 @@ fun NowPlayingSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineLarge,
                             color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -353,38 +335,22 @@ fun NowPlayingSheet(
                         )
                     }
                     GlassIconButton(
-                        icon = if (song.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        icon = if (song.isFavorite) AuralIcons.HeartBold else Icons.Rounded.FavoriteBorder,
                         contentDescription = if (song.isFavorite) "Remove favorite" else "Add favorite",
                         onClick = onToggleFavorite,
                         tint = if (song.isFavorite) colors.accent else colors.textPrimary,
-                        size = 44.dp
+                        size = 46.dp
                     )
                 }
 
-                // Seek bar + elapsed / remaining
                 Column {
-                    GlassSeekBar(
-                        progress = progress,
-                        onSeek = { frac -> onSeek((frac * durationMs).toLong()) }
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = Formatters.formatDuration(playback.positionMs),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textSecondary
-                        )
-                        Text(
-                            text = Formatters.formatRemaining(playback.positionMs, durationMs),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textTertiary
-                        )
+                    GlassSeekBar(progress = progress, onSeek = { frac -> onSeek((frac * durationMs).toLong()) })
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(Formatters.formatDuration(playback.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                        Text(Formatters.formatRemaining(playback.positionMs, durationMs), style = MaterialTheme.typography.labelMedium, color = colors.textTertiary)
                     }
                 }
 
-                // Transport buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -399,26 +365,24 @@ fun NowPlayingSheet(
                         iconSize = 20.dp
                     )
                     GlassIconButton(
-                        icon = Icons.Rounded.SkipPrevious,
+                        icon = AuralIcons.PrevBold,
                         contentDescription = "Previous track",
                         onClick = onPrevious,
-                        size = 54.dp,
-                        iconSize = 28.dp
+                        size = 56.dp,
+                        iconSize = 26.dp
                     )
-                    GlassIconButton(
-                        icon = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (playback.isPlaying) "Pause" else "Play",
+                    ExpressivePlayButton(
+                        isPlaying = playback.isPlaying,
                         onClick = onPlayPause,
-                        size = 72.dp,
-                        iconSize = 36.dp,
-                        filled = true
+                        size = 78.dp,
+                        iconSize = 36.dp
                     )
                     GlassIconButton(
-                        icon = Icons.Rounded.SkipNext,
+                        icon = AuralIcons.NextBold,
                         contentDescription = "Next track",
                         onClick = onNext,
-                        size = 54.dp,
-                        iconSize = 28.dp
+                        size = 56.dp,
+                        iconSize = 26.dp
                     )
                     GlassIconButton(
                         icon = if (playback.repeatMode == RepeatModeOption.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
@@ -430,10 +394,9 @@ fun NowPlayingSheet(
                     )
                 }
 
-                // Bottom liquid glass quick dock
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
-                    padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -443,38 +406,28 @@ fun NowPlayingSheet(
                     ) {
                         Text(
                             text = String.format(Locale.US, "%.2g×", playback.playbackSpeed),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = if (playback.playbackSpeed != 1.0f) colors.accent else colors.textPrimary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable(onClick = onCycleSpeed)
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
                         )
                         IconButton(onClick = onOpenEq) {
                             Icon(Icons.Rounded.Equalizer, contentDescription = "Equalizer", tint = colors.textPrimary)
                         }
                         IconButton(onClick = onOpenSleepTimer) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Rounded.Timer,
-                                    contentDescription = "Sleep timer",
-                                    tint = if (sleepRemainingMs > 0 || sleepEndOfTrack) colors.accent else colors.textPrimary
-                                )
-                            }
+                            Icon(
+                                Icons.Rounded.Timer,
+                                contentDescription = "Sleep timer",
+                                tint = if (sleepRemainingMs > 0 || sleepEndOfTrack) colors.accent else colors.textPrimary
+                            )
                         }
                         IconButton(onClick = { panel = if (panel == NowPlayingPanel.LYRICS) NowPlayingPanel.ART else NowPlayingPanel.LYRICS }) {
-                            Icon(
-                                Icons.Rounded.Lyrics,
-                                contentDescription = "Lyrics",
-                                tint = if (panel == NowPlayingPanel.LYRICS) colors.accent else colors.textPrimary
-                            )
+                            Icon(Icons.Rounded.Lyrics, contentDescription = "Lyrics", tint = if (panel == NowPlayingPanel.LYRICS) colors.accent else colors.textPrimary)
                         }
                         IconButton(onClick = { panel = if (panel == NowPlayingPanel.QUEUE) NowPlayingPanel.ART else NowPlayingPanel.QUEUE }) {
-                            Icon(
-                                Icons.Rounded.QueueMusic,
-                                contentDescription = "Queue",
-                                tint = if (panel == NowPlayingPanel.QUEUE) colors.accent else colors.textPrimary
-                            )
+                            Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = if (panel == NowPlayingPanel.QUEUE) colors.accent else colors.textPrimary)
                         }
                     }
                 }
@@ -496,24 +449,13 @@ private fun LyricsPanel(
     val activeIdx = remember(lines, positionMs) {
         if (lyrics?.isSynced == true) LrcParser.findActiveLineIndex(lines, positionMs) else -1
     }
-
     LaunchedEffect(activeIdx) {
-        if (activeIdx >= 0) {
-            runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) }
-        }
+        if (activeIdx >= 0) runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) }
     }
 
-    GlassCard(
-        shape = RoundedCornerShape(28.dp),
-        padding = PaddingValues(18.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
+    GlassCard(shape = RoundedCornerShape(30.dp), padding = PaddingValues(18.dp), modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (lyrics != null && lyrics.source != "None") "LYRICS · ${lyrics.source.uppercase()}" else "LYRICS",
                     style = MaterialTheme.typography.labelSmall,
@@ -525,9 +467,9 @@ private fun LyricsPanel(
             if (lines.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("No lyrics found for this track.", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        Text("No lyrics found", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
                         Text(
-                            "Add a sibling .lrc file, embed lyrics tags, or tap Edit to paste synced lyrics.",
+                            "Drop a sibling .lrc file, embed lyrics tags, or tap Edit to paste synced lines.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
@@ -537,29 +479,28 @@ private fun LyricsPanel(
             } else {
                 LazyColumn(
                     state = listState,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(vertical = 28.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     itemsIndexed(lines, key = { i, l -> "${i}_${l.timeMs}" }) { index, line ->
                         val isActive = index == activeIdx
                         Text(
                             text = line.text,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = if (isActive) 22.sp else 18.sp,
-                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontSize = if (isActive) 25.sp else 19.sp,
+                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                lineHeight = if (isActive) 31.sp else 25.sp
                             ),
                             color = when {
                                 isActive -> colors.textPrimary
-                                lyrics?.isSynced == false -> colors.textPrimary.copy(alpha = 0.88f)
+                                lyrics?.isSynced == false -> colors.textPrimary.copy(alpha = 0.90f)
                                 else -> colors.textTertiary
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(enabled = lyrics?.isSynced == true && line.timeMs >= 0L) {
-                                    onSeek(line.timeMs)
-                                }
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(enabled = lyrics?.isSynced == true && line.timeMs >= 0L) { onSeek(line.timeMs) }
                                 .padding(vertical = 2.dp, horizontal = 4.dp)
                         )
                     }
@@ -580,11 +521,7 @@ private fun QueuePanel(
     onSaveAsPlaylist: () -> Unit
 ) {
     val colors = LocalAuralColors.current
-    GlassCard(
-        shape = RoundedCornerShape(28.dp),
-        padding = PaddingValues(14.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
+    GlassCard(shape = RoundedCornerShape(30.dp), padding = PaddingValues(14.dp), modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -613,18 +550,18 @@ private fun QueuePanel(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(if (isCur) colors.accentSoft else Color.Transparent)
                                 .clickable { onJump(index) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ArtworkThumbnail(item.displayArtworkUri, size = 40.dp, cornerRadius = 10.dp)
+                            ArtworkThumbnail(item.displayArtworkUri, size = 42.dp, cornerRadius = 11.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     item.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (isCur) FontWeight.Bold else FontWeight.Medium),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold),
                                     color = if (isCur) colors.accent else colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

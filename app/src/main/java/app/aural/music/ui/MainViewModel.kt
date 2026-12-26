@@ -133,6 +133,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _scanStatus = MutableStateFlow<String?>(null)
     val scanStatus: StateFlow<String?> = _scanStatus.asStateFlow()
 
+    private val _scanError = MutableStateFlow<String?>(null)
+    val scanError: StateFlow<String?> = _scanError.asStateFlow()
+
     private val _lyrics = MutableStateFlow<LyricsData?>(null)
     val lyrics: StateFlow<LyricsData?> = _lyrics.asStateFlow()
 
@@ -186,11 +189,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_isScanning.value) return
         viewModelScope.launch {
             _isScanning.value = true
+            _scanError.value = null
             val result = container.scanner.scanDeviceMusic(settings.value.minDurationSeconds)
             _isScanning.value = false
+            _scanError.value = result.errorMessage
             val msg = result.errorMessage ?: "Indexed ${result.scannedCount} tracks in ${result.elapsedMs}ms"
             _scanStatus.value = msg
             if (!silent || result.errorMessage != null) _toastMessages.tryEmit(msg)
+        }
+    }
+
+    fun updateProfileName(name: String) {
+        updateSettings { it.copy(profileName = name.trim().ifBlank { "Listener" }) }
+        _toastMessages.tryEmit("Profile name updated.")
+    }
+
+    fun updateProfileAvatar(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = copyImageToInternal(uri, "profile_avatar_${System.currentTimeMillis()}.jpg")
+            if (savedPath != null) {
+                updateSettings { it.copy(profileAvatarPath = savedPath) }
+                _toastMessages.tryEmit("Profile photo updated.")
+            } else {
+                _toastMessages.tryEmit("Could not read selected image.")
+            }
         }
     }
 
@@ -245,12 +267,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleFavorite(songId: Long) {
-        viewModelScope.launch { repo.toggleFavorite(songId) }
+        viewModelScope.launch {
+            repo.toggleFavorite(songId)
+            app.aural.music.widget.AuralWidgetActions.refreshFromCache(getApplication())
+        }
     }
 
     fun setFavorites(songIds: List<Long>, favorite: Boolean) {
         viewModelScope.launch {
             songIds.forEach { repo.setFavorite(it, favorite) }
+            app.aural.music.widget.AuralWidgetActions.refreshFromCache(getApplication())
             _toastMessages.tryEmit(
                 if (favorite) "Added ${songIds.size} tracks to Favorites." else "Removed ${songIds.size} tracks from Favorites."
             )

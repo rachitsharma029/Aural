@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.aural.music.model.AccentPreset
 import app.aural.music.model.BlurIntensity
 import app.aural.music.model.DuplicateGroup
@@ -126,26 +127,66 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AuralDotBadge(text = "Aural v1.0.1 · Local First")
-                Text("Settings", style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
+                AuralDotBadge(text = "Aural v2.0.0 · M3 Expressive")
+                Text("Settings", style = MaterialTheme.typography.displayLarge, color = colors.textPrimary)
             }
         }
 
         // Appearance
         item {
-            SettingsSection("APPEARANCE") {
-                Text("Theme", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsSection("APPEARANCE & AMOLED") {
+                Text("Theme Mode", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
-                        GlassPill(
-                            label = mode.label,
-                            selected = settings.themeMode == mode,
-                            onClick = { onUpdateSettings { it.copy(themeMode = mode) } }
-                        )
+                        val selected = settings.themeMode == mode
+                        val previewBg = when (mode) {
+                            ThemeMode.AMOLED -> Color(0xFF000000)
+                            ThemeMode.DARK -> Color(0xFF14141D)
+                            ThemeMode.LIGHT -> Color(0xFFF3F4F8)
+                            ThemeMode.SYSTEM -> Color(0xFF282834)
+                        }
+                        val previewText = if (mode == ThemeMode.LIGHT) Color(0xFF0A0A0E) else Color.White
+                        GlassCard(
+                            tinted = selected,
+                            shape = RoundedCornerShape(18.dp),
+                            padding = PaddingValues(vertical = 10.dp, horizontal = 6.dp),
+                            onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(previewBg)
+                                        .then(
+                                            if (selected) Modifier.padding(2.dp) else Modifier
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(if (selected) colors.accent else previewText.copy(alpha = 0.6f))
+                                    )
+                                }
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = if (selected) colors.accent else colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Accent Color", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                Text("Accent Color & Material You", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(AccentPreset.entries) { preset ->
                         GlassPill(
@@ -156,7 +197,7 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Liquid Glass Blur", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                Text("Glass Blur Intensity", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BlurIntensity.entries.forEach { blur ->
                         GlassPill(
@@ -177,17 +218,29 @@ fun SettingsScreen(
                         )
                     }
                 }
+                SettingsToggleRow(
+                    title = "Glowing AMOLED Icons & Shadows",
+                    subtitle = "Subtle radiant accent glow on OLED pure-black controls",
+                    checked = settings.glowEffectsEnabled,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(glowEffectsEnabled = v) } }
+                )
+                SettingsToggleRow(
+                    title = "OLED-Optimized Dark Widgets",
+                    subtitle = "Use true #000000 pure-black widget surfaces",
+                    checked = settings.amoledWidgets,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(amoledWidgets = v) } }
+                )
                 if (!hasRecordAudioPermission) {
                     SettingsActionRow(
                         icon = Icons.Rounded.GraphicEq,
                         title = "Enable Live FFT Visualizer",
-                        subtitle = "Optional microphone/audio-session permission for real frequency capture.",
+                        subtitle = "Optional audio-session permission for real frequency capture.",
                         onClick = onRequestMicPermission
                     )
                 }
                 SettingsToggleRow(
                     title = "Smooth Animations",
-                    subtitle = "Spring transitions and breathing album artwork",
+                    subtitle = "Expressive morphing controls and breathing album artwork",
                     checked = settings.animationsEnabled,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(animationsEnabled = v) } }
                 )
@@ -434,14 +487,14 @@ fun SettingsScreen(
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.Info,
-                    title = "About Aural v1.0.1",
+                    title = "About Aural v2.0.0",
                     subtitle = "Changelog, developer info & build details",
                     onClick = { showInfoDialog = true }
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.CheckCircle,
                     title = "Open-Source Licenses",
-                    subtitle = "AndroidX, Compose, Media3, Room, Coil, Palette, JAudioTagger",
+                    subtitle = "AndroidX, Compose, Media3, Inter Font, Room, Coil, JAudioTagger",
                     onClick = { showLicensesDialog = true }
                 )
             }
@@ -451,7 +504,7 @@ fun SettingsScreen(
     if (showDuplicatesDialog) {
         AlertDialog(
             onDismissRequest = { showDuplicatesDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
             title = { Text("Duplicate Tracks", color = colors.textPrimary) },
             text = {
                 if (isDetectingDuplicates) {
@@ -488,7 +541,7 @@ fun SettingsScreen(
     if (showHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showHistoryDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
             title = { Text("Playback History", color = colors.textPrimary) },
             text = {
                 if (history.isEmpty()) {
@@ -525,7 +578,7 @@ fun SettingsScreen(
         val decoders = remember { Formatters.listSupportedAudioDecoders() }
         AlertDialog(
             onDismissRequest = { showDecodersDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
             title = { Text("Audio Decoders", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -550,24 +603,24 @@ fun SettingsScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
-            title = { Text("Aural v1.0.1", color = colors.textPrimary) },
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
+            title = { Text("Aural v2.0.0", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Offline-first Android music player designed with iOS Liquid Glass translucency and Nothing OS minimalism.",
+                        "Offline-first Android music player crafted with Material 3 Expressive design, iOS-inspired SF-style bold typography, and true Pure AMOLED #000000 optimization.",
                         color = colors.textSecondary
                     )
                     Text("DEVELOPER", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text("rachitsharma029 · GitHub Release v1.0.1", color = colors.textPrimary)
-                    Text("CHANGELOG v1.0.1", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                    Text("rachitsharma029 · GitHub Release v2.0.0", color = colors.textPrimary)
+                    Text("CHANGELOG v2.0.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     Text(
-                        "• Release signing (v1+v2+v3) fixing Android install rejections\n" +
-                            "• Android 7.0+ (API 24+) support + PNG fallback launcher icons\n" +
-                            "• Optional microphone/touchscreen flags for wider device support\n" +
-                            "• Hardened foreground widget launch & lazy 10-band AudioFX init\n" +
-                            "• Expanded MediaStore scan & Android Auto voice search intent\n" +
-                            "• Responsive square album grid artwork & zero lint errors",
+                        "• Material 3 Expressive UI + bundled Inter v4 SF Pro Display-style font\n" +
+                            "• True Pure AMOLED (#000000) mode + Light / Dark / System switching\n" +
+                            "• Material You dynamic colors (Android 12+) & radiant icon glow\n" +
+                            "• New local Profile page with avatar, stats, format bars & activity\n" +
+                            "• Interactive 2×2, 4×2, 4×4, Recently Played & Favorites OLED widgets\n" +
+                            "• Morphing Play/Pause button, skeleton loading & custom bold icons",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )
@@ -582,11 +635,12 @@ fun SettingsScreen(
     if (showLicensesDialog) {
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
             title = { Text("Open-Source Licenses", color = colors.textPrimary) },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val libs = listOf(
+                        "Inter v4 Typeface (rsms/inter)" to "SIL Open Font License 1.1",
                         "AndroidX Compose, Room, DataStore, Navigation, Core, Palette" to "Apache License 2.0",
                         "AndroidX Media3 (ExoPlayer & Session)" to "Apache License 2.0",
                         "Coil (coil-compose)" to "Apache License 2.0",

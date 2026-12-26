@@ -134,6 +134,29 @@ class AuralMediaService : MediaLibraryService() {
                     if (player.currentPosition > 3_000L) player.seekTo(0L)
                     else if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
                 }
+                AuralWidgetActions.CMD_TOGGLE_FAV -> {
+                    val sid = currentSongId()
+                    if (sid > 0L) {
+                        serviceScope.launch(Dispatchers.IO) {
+                            container.repository.toggleFavorite(sid)
+                            pushWidgetUpdate()
+                        }
+                    }
+                }
+                AuralWidgetActions.CMD_PLAY_SONG -> {
+                    val targetId = intent.getLongExtra(AuralWidgetActions.EXTRA_SONG_ID, -1L)
+                    if (targetId > 0L) {
+                        serviceScope.launch {
+                            val song = withContext(Dispatchers.IO) { container.repository.getSongOnce(targetId) }
+                            if (song != null) {
+                                player.setMediaItem(song.toMediaItem())
+                                player.prepare()
+                                player.play()
+                                pushWidgetUpdate()
+                            }
+                        }
+                    }
+                }
             }
             pushWidgetUpdate()
         }
@@ -387,13 +410,22 @@ class AuralMediaService : MediaLibraryService() {
     private fun pushWidgetUpdate() {
         val item = player.currentMediaItem
         val meta = item?.mediaMetadata
-        AuralWidgetActions.saveAndPushState(
-            context = this,
-            title = meta?.title?.toString().orEmpty(),
-            artist = meta?.artist?.toString().orEmpty(),
-            artworkUri = meta?.artworkUri?.toString(),
-            isPlaying = player.isPlaying
-        )
+        val songId = currentSongId()
+        val isPlaying = player.isPlaying
+        serviceScope.launch(Dispatchers.IO) {
+            val isFav = if (songId > 0L) {
+                runCatching { container.repository.getSongOnce(songId)?.isFavorite ?: false }.getOrDefault(false)
+            } else false
+            AuralWidgetActions.saveAndPushState(
+                context = this@AuralMediaService,
+                songId = songId,
+                title = meta?.title?.toString().orEmpty(),
+                artist = meta?.artist?.toString().orEmpty(),
+                artworkUri = meta?.artworkUri?.toString(),
+                isPlaying = isPlaying,
+                isFavorite = isFav
+            )
+        }
     }
 
     private fun persistPlaybackState() {

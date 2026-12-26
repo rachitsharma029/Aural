@@ -73,10 +73,13 @@ import app.aural.music.model.SortDirection
 import app.aural.music.model.SortOption
 import app.aural.music.ui.components.ArtworkThumbnail
 import app.aural.music.ui.components.AuralDotBadge
+import app.aural.music.ui.components.ExpressiveEmptyState
 import app.aural.music.ui.components.GlassCard
 import app.aural.music.ui.components.GlassIconButton
 import app.aural.music.ui.components.GlassPill
+import app.aural.music.ui.components.GlowingIconBadge
 import app.aural.music.ui.components.SongRow
+import app.aural.music.ui.components.categoryVisualForGenre
 import app.aural.music.ui.theme.LocalAuralColors
 import app.aural.music.util.Formatters
 
@@ -494,11 +497,12 @@ fun LibraryScreen(
                     if (genres.isEmpty()) EmptyLibraryNotice("No genres indexed yet.")
                     else LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomPadding),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(genres, key = { it.name }) { genre ->
+                            val vis = categoryVisualForGenre(genre.name)
                             GlassCard(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 padding = PaddingValues(14.dp),
                                 onClick = {
                                     onOpenCollection(
@@ -515,8 +519,14 @@ fun LibraryScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(genre.name, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                                    Text("${genre.songCount} TRACKS", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        GlowingIconBadge(icon = vis.icon, tint = vis.color, size = 42.dp, iconSize = 21.dp, cornerRadius = 14.dp)
+                                        Text(genre.name, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                                    }
+                                    Text("${genre.songCount} TRACKS", style = MaterialTheme.typography.labelSmall, color = vis.color)
                                 }
                             }
                         }

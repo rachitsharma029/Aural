@@ -43,6 +43,10 @@ class AuralPreferences(private val context: Context) {
         val BLUR_INTENSITY = stringPreferencesKey("blur_intensity")
         val ANIMATIONS_ENABLED = booleanPreferencesKey("animations_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val GLOW_ENABLED = booleanPreferencesKey("glow_enabled")
+        val AMOLED_WIDGETS = booleanPreferencesKey("amoled_widgets")
+        val PROFILE_NAME = stringPreferencesKey("profile_name")
+        val PROFILE_AVATAR_PATH = stringPreferencesKey("profile_avatar_path")
         val VISUALIZER_STYLE = stringPreferencesKey("visualizer_style")
         val SHUFFLE_DEFAULT = booleanPreferencesKey("shuffle_default")
         val REPEAT_DEFAULT = stringPreferencesKey("repeat_default")
@@ -78,11 +82,15 @@ class AuralPreferences(private val context: Context) {
 
     val settingsFlow: Flow<UserSettings> = context.auralDataStore.data.map { prefs ->
         UserSettings(
-            themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.DARK),
+            themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.AMOLED),
             accentPreset = enumOrDefault(prefs[Keys.ACCENT_PRESET], AccentPreset.DYNAMIC),
             blurIntensity = enumOrDefault(prefs[Keys.BLUR_INTENSITY], BlurIntensity.MEDIUM),
             animationsEnabled = prefs[Keys.ANIMATIONS_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            glowEffectsEnabled = prefs[Keys.GLOW_ENABLED] ?: true,
+            amoledWidgets = prefs[Keys.AMOLED_WIDGETS] ?: true,
+            profileName = prefs[Keys.PROFILE_NAME]?.takeIf { it.isNotBlank() } ?: "Listener",
+            profileAvatarPath = prefs[Keys.PROFILE_AVATAR_PATH]?.takeIf { it.isNotBlank() },
             visualizerStyle = enumOrDefault(prefs[Keys.VISUALIZER_STYLE], VisualizerStyle.SPECTRUM),
             shuffleDefault = prefs[Keys.SHUFFLE_DEFAULT] ?: false,
             repeatDefault = enumOrDefault(prefs[Keys.REPEAT_DEFAULT], RepeatModeOption.OFF),
@@ -134,6 +142,10 @@ class AuralPreferences(private val context: Context) {
             p[Keys.BLUR_INTENSITY] = s.blurIntensity.name
             p[Keys.ANIMATIONS_ENABLED] = s.animationsEnabled
             p[Keys.HAPTICS_ENABLED] = s.hapticsEnabled
+            p[Keys.GLOW_ENABLED] = s.glowEffectsEnabled
+            p[Keys.AMOLED_WIDGETS] = s.amoledWidgets
+            p[Keys.PROFILE_NAME] = s.profileName
+            p[Keys.PROFILE_AVATAR_PATH] = s.profileAvatarPath.orEmpty()
             p[Keys.VISUALIZER_STYLE] = s.visualizerStyle.name
             p[Keys.SHUFFLE_DEFAULT] = s.shuffleDefault
             p[Keys.REPEAT_DEFAULT] = s.repeatDefault.name

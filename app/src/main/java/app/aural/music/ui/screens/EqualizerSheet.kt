@@ -1,5 +1,6 @@
 package app.aural.music.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,7 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.aural.music.model.EqPreset
@@ -72,7 +78,7 @@ fun EqualizerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (colors.isDark) Color(0xF5101015) else Color(0xFAFFFFFF)
+        containerColor = if (colors.isAmoled) Color(0xFF000000) else if (colors.isDark) Color(0xF512121A) else Color(0xFAFFFFFF)
     ) {
         Column(
             modifier = Modifier
@@ -80,7 +86,7 @@ fun EqualizerSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp),
+                .padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -93,7 +99,7 @@ fun EqualizerSheet(
                         text = if (eqState.useTenBands && eqState.tenBandSupported) "10-Band DSP" else "${eqState.hwEqBandCount}-Band AudioFX",
                         isLive = eqState.enabled
                     )
-                    Text("Equalizer & FX", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
+                    Text("Equalizer", style = MaterialTheme.typography.headlineLarge, color = colors.textPrimary)
                 }
                 Switch(
                     checked = eqState.enabled,
@@ -102,38 +108,40 @@ fun EqualizerSheet(
                 )
             }
 
-            // 5-band vs 10-band toggle
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassPill(
-                    label = "5-Band",
-                    selected = !eqState.useTenBands,
-                    onClick = { onUpdateEq { it.copy(useTenBands = false) } }
+            // Live EQ Frequency Response Curve Card
+            GlassCard(
+                tinted = eqState.enabled,
+                shape = RoundedCornerShape(24.dp),
+                padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                EqCurveCanvas(
+                    bandsMb = eqState.bandLevelsMb,
+                    minMb = eqState.hwMinLevelMb,
+                    maxMb = eqState.hwMaxLevelMb,
+                    enabled = eqState.enabled,
+                    modifier = Modifier.fillMaxWidth().height(92.dp)
                 )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassPill("5-Band", selected = !eqState.useTenBands, onClick = { onUpdateEq { it.copy(useTenBands = false) } })
                 GlassPill(
-                    label = if (eqState.tenBandSupported) "10-Band" else "10-Band (HAL fallback)",
+                    label = if (eqState.tenBandSupported) "10-Band DSP" else "10-Band",
                     selected = eqState.useTenBands,
                     onClick = { onUpdateEq { it.copy(useTenBands = true) } }
                 )
             }
 
-            // Presets carousel
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("PRESETS", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
+                Text("PRESETS", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    GlassPill(
-                        label = "Save",
-                        leadingIcon = Icons.Rounded.Add,
-                        onClick = { showSaveDialog = true }
-                    )
+                    GlassPill("Save", leadingIcon = Icons.Rounded.Add, onClick = { showSaveDialog = true })
                     if (customPresets.any { it.id == eqState.activePresetId }) {
-                        IconButton(
-                            onClick = { onDeleteCustomPreset(eqState.activePresetId) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
+                        IconButton(onClick = { onDeleteCustomPreset(eqState.activePresetId) }, modifier = Modifier.size(32.dp)) {
                             Icon(Icons.Rounded.Delete, contentDescription = "Delete preset", tint = colors.danger, modifier = Modifier.size(18.dp))
                         }
                     }
@@ -141,16 +149,11 @@ fun EqualizerSheet(
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(allPresets, key = { it.id }) { preset ->
-                    GlassPill(
-                        label = preset.name,
-                        selected = eqState.activePresetId == preset.id,
-                        onClick = { onApplyPreset(preset) }
-                    )
+                    GlassPill(preset.name, selected = eqState.activePresetId == preset.id, onClick = { onApplyPreset(preset) })
                 }
             }
 
-            // Frequency bands card
-            GlassCard(shape = RoundedCornerShape(22.dp), padding = PaddingValues(16.dp)) {
+            GlassCard(shape = RoundedCornerShape(24.dp), padding = PaddingValues(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (eqState.useTenBands) {
                         tenLabels.forEachIndexed { idx, freq ->
@@ -191,8 +194,7 @@ fun EqualizerSheet(
                 }
             }
 
-            // Bass Boost, Treble, Virtualizer & Normalization
-            GlassCard(shape = RoundedCornerShape(22.dp), padding = PaddingValues(16.dp)) {
+            GlassCard(shape = RoundedCornerShape(24.dp), padding = PaddingValues(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FxSlider(
                         label = if (eqState.bassSupported) "Bass Boost" else "Bass Boost (unsupported)",
@@ -263,32 +265,65 @@ fun EqualizerSheet(
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            containerColor = if (colors.isDark) Color(0xFF151519) else Color.White,
+            containerColor = if (colors.isAmoled) Color(0xFF0A0A0E) else if (colors.isDark) Color(0xFF151519) else Color.White,
             title = { Text("Save Custom Preset", color = colors.textPrimary) },
             text = {
-                OutlinedTextField(
-                    value = presetName,
-                    onValueChange = { presetName = it },
-                    label = { Text("Preset name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                OutlinedTextField(value = presetName, onValueChange = { presetName = it }, label = { Text("Preset name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             },
-            dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) { Text("Cancel", color = colors.textSecondary) }
-            },
+            dismissButton = { TextButton(onClick = { showSaveDialog = false }) { Text("Cancel", color = colors.textSecondary) } },
             confirmButton = {
                 Button(
                     enabled = presetName.isNotBlank(),
-                    onClick = {
-                        onSaveCustomPreset(presetName)
-                        presetName = ""
-                        showSaveDialog = false
-                    },
+                    onClick = { onSaveCustomPreset(presetName); presetName = ""; showSaveDialog = false },
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accent)
                 ) { Text("Save") }
             }
         )
+    }
+}
+
+@Composable
+private fun EqCurveCanvas(
+    bandsMb: List<Int>,
+    minMb: Int,
+    maxMb: Int,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalAuralColors.current
+    val span = (maxMb - minMb).coerceAtLeast(1).toFloat()
+    Canvas(modifier = modifier) {
+        val midY = size.height / 2f
+        drawLine(colors.divider, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 2f)
+        if (bandsMb.size < 2) return@Canvas
+        val path = Path()
+        val points = bandsMb.mapIndexed { idx, mb ->
+            val x = size.width * (idx.toFloat() / (bandsMb.size - 1))
+            val norm = ((mb - minMb).toFloat() / span).coerceIn(0f, 1f)
+            val y = size.height * (1f - norm)
+            Offset(x, y)
+        }
+        path.moveTo(points.first().x, points.first().y)
+        for (i in 0 until points.lastIndex) {
+            val p0 = points[i]
+            val p1 = points[i + 1]
+            val cx = (p0.x + p1.x) / 2f
+            path.cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+        }
+        val activeBrush = Brush.horizontalGradient(
+            listOf(
+                if (enabled) colors.accent else colors.textTertiary,
+                if (enabled) colors.accentSecondary else colors.textTertiary
+            )
+        )
+        drawPath(path = path, brush = activeBrush, style = Stroke(width = 7f, cap = StrokeCap.Round))
+        points.forEach { pt ->
+            drawCircle(
+                color = if (enabled) Color.White else colors.textTertiary,
+                radius = 5.5f,
+                center = pt
+            )
+        }
     }
 }
 
@@ -307,26 +342,18 @@ private fun BandRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textSecondary,
-            modifier = Modifier.fillMaxWidth(0.16f)
-        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.fillMaxWidth(0.16f))
         Slider(
             value = valueMb.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = minMb.toFloat()..maxMb.toFloat(),
             enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = colors.accent
-            ),
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = colors.accent),
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = String.format(Locale.US, "%+.0f", valueMb / 100f),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            String.format(Locale.US, "%+.0f", valueMb / 100f),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
             color = colors.textPrimary,
             modifier = Modifier.fillMaxWidth(0.11f)
         )
@@ -344,11 +371,8 @@ private fun FxSlider(
 ) {
     val colors = LocalAuralColors.current
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
             Text(valueText, style = MaterialTheme.typography.labelMedium, color = colors.accent)
         }
         Slider(

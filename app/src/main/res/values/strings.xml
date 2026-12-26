@@ -2,13 +2,20 @@
     <string name="app_name">Aural</string>
     <string name="widget_compact_label">Aural Compact (2×2)</string>
     <string name="widget_full_label">Aural Player (4×2)</string>
+    <string name="widget_large_label">Aural Immersive (4×4)</string>
+    <string name="widget_recent_label">Aural Recently Played (4×2)</string>
+    <string name="widget_favorites_label">Aural Favorites (4×2)</string>
     <string name="widget_no_track">Nothing playing</string>
     <string name="widget_tap_open">Tap to open Aural</string>
     <string name="widget_brand_tag">AURAL ●</string>
+    <string name="widget_recent_header">RECENTLY PLAYED ●</string>
+    <string name="widget_favorites_header">FAVORITES ●</string>
+    <string name="widget_empty_list">Play or favorite songs inside Aural</string>
     <string name="widget_cd_artwork">Album artwork</string>
     <string name="widget_cd_prev">Previous track</string>
     <string name="widget_cd_play_pause">Play or pause</string>
     <string name="widget_cd_next">Next track</string>
+    <string name="widget_cd_fav">Toggle favorite</string>
     <string name="notification_channel_name">Playback Controls</string>
     <string name="notification_channel_desc">Controls for active offline music playback</string>
 </resources>
