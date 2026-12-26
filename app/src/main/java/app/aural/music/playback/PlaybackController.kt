@@ -32,12 +32,15 @@ data class PlaybackUiState(
     val queueIds: List<Long> = emptyList(),
     val currentIndex: Int = 0,
     val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatModeOption = RepeatModeOption.OFF,
     val playbackSpeed: Float = 1.0f,
-    val isConnected: Boolean = false
+    val isConnected: Boolean = false,
+    val engineName: String = "ExoPlayer",
+    val diagnostic: String? = null
 )
 
 class PlaybackController(private val context: Context) {
@@ -53,7 +56,7 @@ class PlaybackController(private val context: Context) {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            syncFromPlayer(player)
+            syncNow()
         }
     }
 
@@ -62,9 +65,14 @@ class PlaybackController(private val context: Context) {
     }
 
     fun connect() {
-        if (controllerFuture != null) return
+        if (controllerFuture != null) {
+            startProgressLoop()
+            return
+        }
         runCatching {
             context.startService(Intent(context, AuralMediaService::class.java))
+        }.onFailure { err ->
+            appContainer.playbackDiagnostic.value = "Service start failed: ${err.message}"
         }
         val token = SessionToken(context, ComponentName(context, AuralMediaService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
@@ -74,13 +82,15 @@ class PlaybackController(private val context: Context) {
                 .onSuccess { controller ->
                     mediaController = controller
                     controller.addListener(listener)
-                    syncFromPlayer(controller)
+                    syncNow()
                     startProgressLoop()
                 }
-                .onFailure {
-                    // Allow clean reconnect retry
+                .onFailure { err ->
                     controllerFuture = null
                     mediaController = null
+                    if (appContainer.activeMediaService == null) {
+                        appContainer.playbackDiagnostic.value = "MediaController bind failed: ${err.message}"
+                    }
                 }
         }, MoreExecutors.directExecutor())
         startProgressLoop()
@@ -98,42 +108,62 @@ class PlaybackController(private val context: Context) {
         if (progressJob?.isActive == true) return
         progressJob = scope.launch {
             while (isActive) {
-                activePlayer()?.let { p ->
-                    val currentId = p.currentMediaItem?.mediaId?.toLongOrNull()
-                    if (
-                        p.isPlaying ||
-                        p.isPlaying != _state.value.isPlaying ||
-                        currentId != _state.value.currentSongId ||
-                        p.mediaItemCount != _state.value.queueIds.size ||
-                        p.playbackParameters.speed != _state.value.playbackSpeed
-                    ) {
-                        syncFromPlayer(p)
-                    }
-                }
+                syncNow()
                 delay(200L)
             }
         }
     }
 
-    private fun syncFromPlayer(player: Player) {
-        val count = player.mediaItemCount
-        val queue = (0 until count).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
-        val repeat = when (player.repeatMode) {
+    private fun syncNow() {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            val snap = service.snapshotState()
+            _state.value = PlaybackUiState(
+                currentSongId = snap.currentSongId,
+                queueIds = snap.queueIds,
+                currentIndex = snap.currentIndex,
+                isPlaying = snap.isPlaying,
+                isBuffering = snap.isBuffering,
+                positionMs = snap.positionMs,
+                durationMs = snap.durationMs,
+                shuffleEnabled = snap.shuffleEnabled,
+                repeatMode = snap.repeatMode,
+                playbackSpeed = snap.playbackSpeed,
+                isConnected = true,
+                engineName = snap.engineName,
+                diagnostic = snap.diagnostic
+            )
+            return
+        }
+
+        val controller = mediaController ?: run {
+            val diag = appContainer.playbackDiagnostic.value
+            if (diag != _state.value.diagnostic) {
+                _state.value = _state.value.copy(diagnostic = diag)
+            }
+            return
+        }
+        val count = controller.mediaItemCount
+        val queue = (0 until count).mapNotNull { controller.getMediaItemAt(it).mediaId.toLongOrNull() }
+        val repeat = when (controller.repeatMode) {
             Player.REPEAT_MODE_ALL -> RepeatModeOption.ALL
             Player.REPEAT_MODE_ONE -> RepeatModeOption.ONE
             else -> RepeatModeOption.OFF
         }
         _state.value = PlaybackUiState(
-            currentSongId = player.currentMediaItem?.mediaId?.toLongOrNull(),
+            currentSongId = controller.currentMediaItem?.mediaId?.toLongOrNull(),
             queueIds = queue,
-            currentIndex = player.currentMediaItemIndex.coerceAtLeast(0),
-            isPlaying = player.isPlaying,
-            positionMs = player.currentPosition.coerceAtLeast(0L),
-            durationMs = player.duration.coerceAtLeast(0L),
-            shuffleEnabled = player.shuffleModeEnabled,
+            currentIndex = controller.currentMediaItemIndex.coerceAtLeast(0),
+            isPlaying = controller.isPlaying,
+            isBuffering = controller.playbackState == Player.STATE_BUFFERING && controller.playWhenReady,
+            positionMs = controller.currentPosition.coerceAtLeast(0L),
+            durationMs = controller.duration.coerceAtLeast(0L),
+            shuffleEnabled = controller.shuffleModeEnabled,
             repeatMode = repeat,
-            playbackSpeed = player.playbackParameters.speed,
-            isConnected = true
+            playbackSpeed = controller.playbackParameters.speed,
+            isConnected = true,
+            engineName = appContainer.playbackEngineName.value,
+            diagnostic = appContainer.playbackDiagnostic.value
         )
     }
 
@@ -143,22 +173,27 @@ class PlaybackController(private val context: Context) {
         val service = appContainer.activeMediaService
         if (service != null) {
             service.playSongsNow(songs, safeIdx, shuffle)
-            syncFromPlayer(service.player)
+            syncNow()
             return
         }
-        // Service not yet ready: queue request and start service immediately!
+        // Service not yet ready: queue request and start service immediately
         appContainer.pendingPlayRequest = PendingPlayRequest(songs, safeIdx, shuffle)
+        appContainer.playbackDiagnostic.value = "Starting playback service…"
         _state.value = _state.value.copy(
             currentSongId = songs[safeIdx].id,
             queueIds = songs.map { it.id },
             currentIndex = safeIdx,
             durationMs = songs[safeIdx].durationMs,
-            isPlaying = true
+            isPlaying = false,
+            isBuffering = true,
+            diagnostic = "Starting playback service…"
         )
         runCatching {
             context.startService(Intent(context, AuralMediaService::class.java))
         }.onFailure { err ->
-            appContainer.playbackErrors.tryEmit("Unable to start playback service: ${err.message}")
+            val msg = "Unable to start playback service: ${err.message}"
+            appContainer.playbackDiagnostic.value = msg
+            appContainer.playbackErrors.tryEmit(msg)
         }
         connect()
     }
@@ -167,7 +202,7 @@ class PlaybackController(private val context: Context) {
         val service = appContainer.activeMediaService
         if (service != null) {
             service.playUriNow(uri, title)
-            syncFromPlayer(service.player)
+            syncNow()
             return
         }
         connect()
@@ -191,42 +226,69 @@ class PlaybackController(private val context: Context) {
         p.play()
     }
 
-    fun togglePlayPause() {
-        val p = activePlayer() ?: run { connect(); return }
-        if (p.isPlaying) {
-            p.pause()
+    fun retryCurrent() {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.retryCurrentTrack()
+            syncNow()
         } else {
-            if (p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0) p.prepare()
-            p.playWhenReady = true
-            p.play()
+            connect()
         }
-        syncFromPlayer(p)
+    }
+
+    fun togglePlayPause() {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.togglePlayPauseActive()
+            syncNow()
+            return
+        }
+        connect()
     }
 
     fun next() {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.nextActive()
+            syncNow()
+            return
+        }
         val p = activePlayer() ?: return
         if (p.hasNextMediaItem()) p.seekToNextMediaItem()
-        syncFromPlayer(p)
+        syncNow()
     }
 
     fun previous() {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.previousActive()
+            syncNow()
+            return
+        }
         val p = activePlayer() ?: return
         if (p.currentPosition > 3_000L) p.seekTo(0L)
         else if (p.hasPreviousMediaItem()) p.seekToPreviousMediaItem()
         else p.seekTo(0L)
-        syncFromPlayer(p)
+        syncNow()
     }
 
     fun seekTo(positionMs: Long) {
+        val safe = positionMs.coerceAtLeast(0L)
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.seekToActive(safe)
+            _state.value = _state.value.copy(positionMs = safe)
+            return
+        }
         val p = activePlayer() ?: return
-        p.seekTo(positionMs.coerceAtLeast(0L))
-        _state.value = _state.value.copy(positionMs = positionMs.coerceAtLeast(0L))
+        p.seekTo(safe)
+        _state.value = _state.value.copy(positionMs = safe)
     }
 
     fun toggleShuffle() {
         val p = activePlayer() ?: return
         p.shuffleModeEnabled = !p.shuffleModeEnabled
-        syncFromPlayer(p)
+        syncNow()
     }
 
     fun cycleRepeatMode(): RepeatModeOption {
@@ -237,7 +299,7 @@ class PlaybackController(private val context: Context) {
             else -> Player.REPEAT_MODE_OFF
         }
         p.repeatMode = next
-        syncFromPlayer(p)
+        syncNow()
         return when (next) {
             Player.REPEAT_MODE_ALL -> RepeatModeOption.ALL
             Player.REPEAT_MODE_ONE -> RepeatModeOption.ONE
@@ -246,8 +308,14 @@ class PlaybackController(private val context: Context) {
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        val p = activePlayer() ?: return
         val clamped = speed.coerceIn(0.5f, 2.0f)
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.setPlaybackSpeedActive(clamped)
+            _state.value = _state.value.copy(playbackSpeed = clamped)
+            return
+        }
+        val p = activePlayer() ?: return
         p.playbackParameters = PlaybackParameters(clamped)
         _state.value = _state.value.copy(playbackSpeed = clamped)
     }
@@ -260,7 +328,7 @@ class PlaybackController(private val context: Context) {
         }
         val insertAt = (p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount)
         p.addMediaItem(insertAt, song.toMediaItem())
-        syncFromPlayer(p)
+        syncNow()
     }
 
     fun addToQueueEnd(songs: List<Song>) {
@@ -271,17 +339,23 @@ class PlaybackController(private val context: Context) {
             return
         }
         p.addMediaItems(songs.map { it.toMediaItem() })
-        syncFromPlayer(p)
+        syncNow()
     }
 
     fun skipToQueueIndex(index: Int) {
+        val service = appContainer.activeMediaService
+        if (service != null) {
+            service.skipToQueueIndexActive(index)
+            syncNow()
+            return
+        }
         val p = activePlayer() ?: return
         if (index in 0 until p.mediaItemCount) {
             p.seekTo(index, 0L)
             p.prepare()
             p.playWhenReady = true
             p.play()
-            syncFromPlayer(p)
+            syncNow()
         }
     }
 
@@ -289,7 +363,7 @@ class PlaybackController(private val context: Context) {
         val p = activePlayer() ?: return
         if (index in 0 until p.mediaItemCount) {
             p.removeMediaItem(index)
-            syncFromPlayer(p)
+            syncNow()
         }
     }
 
@@ -297,7 +371,7 @@ class PlaybackController(private val context: Context) {
         val p = activePlayer() ?: return
         if (fromIndex in 0 until p.mediaItemCount && toIndex in 0 until p.mediaItemCount && fromIndex != toIndex) {
             p.moveMediaItem(fromIndex, toIndex)
-            syncFromPlayer(p)
+            syncNow()
         }
     }
 
@@ -306,7 +380,7 @@ class PlaybackController(private val context: Context) {
         val cur = p.currentMediaItemIndex
         if (cur >= 0 && cur + 1 < p.mediaItemCount) {
             p.removeMediaItems(cur + 1, p.mediaItemCount)
-            syncFromPlayer(p)
+            syncNow()
         }
     }
 

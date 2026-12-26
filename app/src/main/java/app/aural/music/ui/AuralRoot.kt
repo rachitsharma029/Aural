@@ -361,15 +361,6 @@ fun AuralRoot(
                 )
             }
 
-            // Snackbar above bottom chrome
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = if (hasMiniPlayer) 160.dp else 88.dp, start = 16.dp, end = 16.dp)
-            )
-
             // Full-Screen Now Playing Sheet
             AnimatedVisibility(
                 visible = showNowPlaying && currentSong != null,
@@ -414,10 +405,24 @@ fun AuralRoot(
                         onRemoveQueueItem = { viewModel.playback.removeFromQueue(it) },
                         onMoveQueueItem = { from, to -> viewModel.playback.moveQueueItem(from, to) },
                         onClearUpcoming = { viewModel.playback.clearUpcomingQueue() },
-                        onSaveQueueAsPlaylist = { showSaveQueueDialog = true }
+                        onSaveQueueAsPlaylist = { showSaveQueueDialog = true },
+                        onRetryPlayback = { viewModel.playback.retryCurrent() }
                     )
                 }
             }
+
+            // Snackbar above both bottom chrome and Now Playing sheet so playback errors are always visible
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        bottom = if (showNowPlaying) 24.dp else if (hasMiniPlayer) 160.dp else 88.dp,
+                        start = 16.dp,
+                        end = 16.dp
+                    )
+            )
         }
 
         // Modals & Bottom Sheets

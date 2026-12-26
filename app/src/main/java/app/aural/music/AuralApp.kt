@@ -35,6 +35,8 @@ class AppContainer(app: Application) {
     val sleepTimerRemainingMs = MutableStateFlow(0L)
     val sleepAtEndOfTrack = MutableStateFlow(false)
     val playbackErrors = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val playbackDiagnostic = MutableStateFlow<String?>(null)
+    val playbackEngineName = MutableStateFlow("ExoPlayer")
     val audioSessionId = MutableStateFlow(0)
     val activeEqCapabilities = MutableStateFlow(audioEffects.lastState)
 

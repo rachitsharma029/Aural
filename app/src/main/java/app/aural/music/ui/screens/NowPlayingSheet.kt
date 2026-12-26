@@ -59,8 +59,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,7 +124,8 @@ fun NowPlayingSheet(
     onRemoveQueueItem: (Int) -> Unit,
     onMoveQueueItem: (Int, Int) -> Unit,
     onClearUpcoming: () -> Unit,
-    onSaveQueueAsPlaylist: () -> Unit
+    onSaveQueueAsPlaylist: () -> Unit,
+    onRetryPlayback: () -> Unit = {}
 ) {
     val colors = LocalAuralColors.current
     var panel by remember { mutableStateOf(NowPlayingPanel.ART) }
@@ -331,6 +333,45 @@ fun NowPlayingSheet(
                         tint = if (song.isFavorite) colors.accent else colors.textPrimary,
                         size = 46.dp
                     )
+                }
+
+                val diag = playback.diagnostic
+                if (diag != null || playback.isBuffering) {
+                    val clipboard = LocalClipboardManager.current
+                    val label = diag ?: "Buffering audio (${playback.engineName})…"
+                    GlassCard(
+                        shape = RoundedCornerShape(14.dp),
+                        padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        onClick = { clipboard.setText(AnnotatedString(label)) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.sp),
+                                color = if (playback.isPlaying) colors.textSecondary else colors.accent,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!playback.isPlaying) {
+                                Text(
+                                    text = "RETRY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.accent,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.accentSoft)
+                                        .clickable(onClick = onRetryPlayback)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Column {

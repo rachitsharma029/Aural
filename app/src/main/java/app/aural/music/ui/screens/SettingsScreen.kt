@@ -126,7 +126,7 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AuralDotBadge(text = "Aural v2.1.0 · Solid iOS Bold")
+                AuralDotBadge(text = "Aural v2.2.0 · Solid iOS Bold")
                 Text("Settings", style = MaterialTheme.typography.displayLarge, color = colors.textPrimary)
             }
         }
@@ -466,7 +466,7 @@ fun SettingsScreen(
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.Info,
-                    title = "About Aural v2.1.0",
+                    title = "About Aural v2.2.0",
                     subtitle = "Changelog, developer info & build details",
                     onClick = { showInfoDialog = true }
                 )
@@ -583,7 +583,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
             containerColor = colors.surfaceCard,
-            title = { Text("Aural v2.1.0", color = colors.textPrimary) },
+            title = { Text("Aural v2.2.0", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -591,15 +591,15 @@ fun SettingsScreen(
                         color = colors.textSecondary
                     )
                     Text("DEVELOPER", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text("rachitsharma029 · GitHub Release v2.1.0", color = colors.textPrimary)
-                    Text("CHANGELOG v2.1.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                    Text("rachitsharma029 · GitHub Release v2.2.0", color = colors.textPrimary)
+                    Text("CHANGELOG v2.2.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     Text(
-                        "• Fixed music playback: in-process service bridge, no 1MB queue limit\n" +
-                            "• Auto-fallback decoder & content:// → file:// URI retry on playback errors\n" +
-                            "• Removed forced MIME-type override & lazy AudioFX prevents HAL silencing\n" +
-                            "• Removed all Liquid Glass, blur, and translucent glow effects\n" +
-                            "• Crisp solid Light / Dark / Pure AMOLED surfaces\n" +
-                            "• Bold iOS SF Pro Display-style typography (Inter v4 Bold/ExtraBold) everywhere",
+                        "• Direct AudioFocus management so OEM focus failures never lock playback at 0:00\n" +
+                            "• Automatic ExoPlayer → MediaStore → file:// → native MediaPlayer fallback engine\n" +
+                            "• 3.5s stall watchdog + explicit CBR extractors + faster local buffering\n" +
+                            "• Stopped unconditional Visualizer attachment during playback startup\n" +
+                            "• Moved error Snackbar above Now Playing + added live status pill & Retry button\n" +
+                            "• Solid opaque Light / Dark / Pure AMOLED UI & bold Inter v4 typography",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )
