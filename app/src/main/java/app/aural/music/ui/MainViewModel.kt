@@ -26,10 +26,15 @@ import app.aural.music.model.UserSettings
 import app.aural.music.playback.PlaybackController
 import app.aural.music.playback.PlaybackUiState
 import app.aural.music.playback.VisualizerFrame
+import app.aural.music.BuildConfig
+import app.aural.music.model.AppIconStyle
 import app.aural.music.util.AndroidActions
+import app.aural.music.util.AppIconManager
 import app.aural.music.util.ArtworkColors
 import app.aural.music.util.ArtworkUtils
 import app.aural.music.util.Formatters
+import app.aural.music.util.UpdateCheckResult
+import app.aural.music.util.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,6 +150,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _isDetectingDuplicates = MutableStateFlow(false)
     val isDetectingDuplicates: StateFlow<Boolean> = _isDetectingDuplicates.asStateFlow()
 
+    private val _isCheckingUpdate = MutableStateFlow(false)
+    val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
+
+    private val _updateResult = MutableStateFlow<UpdateCheckResult?>(null)
+    val updateResult: StateFlow<UpdateCheckResult?> = _updateResult.asStateFlow()
+
     private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val toastMessages = _toastMessages.asSharedFlow()
 
@@ -195,7 +206,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _scanError.value = result.errorMessage
             val msg = result.errorMessage ?: "Indexed ${result.scannedCount} tracks in ${result.elapsedMs}ms"
             _scanStatus.value = msg
-            if (!silent || result.errorMessage != null) _toastMessages.tryEmit(msg)
+            if (result.errorMessage != null) _toastMessages.tryEmit(result.errorMessage)
         }
     }
 
@@ -285,6 +296,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateSettings(transform: (UserSettings) -> UserSettings) {
         viewModelScope.launch { prefs.updateSettings(transform) }
+    }
+
+    fun setAppIconStyle(style: AppIconStyle) {
+        if (settings.value.appIconStyle == style) return
+        updateSettings { it.copy(appIconStyle = style) }
+        AppIconManager.applyIcon(getApplication(), style)
+        _toastMessages.tryEmit("App icon set to ${style.label}. Home screen may take a moment to refresh.")
     }
 
     fun setSort(option: SortOption, direction: SortDirection) {
@@ -441,6 +459,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun emitMessage(message: String) {
         _toastMessages.tryEmit(message)
+    }
+
+    fun checkForUpdates() {
+        if (_isCheckingUpdate.value) return
+        viewModelScope.launch {
+            _isCheckingUpdate.value = true
+            _updateResult.value = null
+            _updateResult.value = UpdateChecker.checkLatestRelease(BuildConfig.VERSION_NAME)
+            _isCheckingUpdate.value = false
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _updateResult.value = null
+        _isCheckingUpdate.value = false
+    }
+
+    fun openExternalUrl(url: String) {
+        AndroidActions.openUrl(getApplication(), url).onFailure {
+            _toastMessages.tryEmit("No app found to open link.")
+        }
     }
 
     fun attachVisualizerIfNeeded(active: Boolean) {

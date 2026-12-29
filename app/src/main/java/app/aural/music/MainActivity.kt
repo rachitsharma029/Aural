@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        enableHighRefreshRate()
         refreshPermissions()
         handleIncomingIntent(intent)
 
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        enableHighRefreshRate()
         refreshPermissions()
         viewModel.refreshAudioOutput()
     }
@@ -141,5 +143,38 @@ class MainActivity : ComponentActivity() {
             }
         }
         storageAndNotifLauncher.launch(perms.toTypedArray())
+    }
+
+    /**
+     * Requests the highest refresh rate mode (90Hz / 120Hz / 144Hz) supported at the display's
+     * current physical resolution so scrolling, gestures, and animations run silky smooth.
+     */
+    private fun enableHighRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+
+            val currentMode = activeDisplay.mode
+            val bestMode = activeDisplay.supportedModes
+                .filter {
+                    it.physicalWidth == currentMode.physicalWidth &&
+                        it.physicalHeight == currentMode.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+                ?: activeDisplay.supportedModes.maxByOrNull { it.refreshRate }
+                ?: return
+
+            val attrs = window.attributes
+            if (attrs.preferredDisplayModeId != bestMode.modeId) {
+                attrs.preferredDisplayModeId = bestMode.modeId
+                @Suppress("DEPRECATION")
+                attrs.preferredRefreshRate = bestMode.refreshRate
+                window.attributes = attrs
+            }
+        }
     }
 }

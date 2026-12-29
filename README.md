@@ -1,16 +1,58 @@
-# Aural v1.0.0
+<p align="center">
+  <img src="assets/aural_icon.png" width="112" height="112" alt="Aural Icon" />
+</p>
 
-**Aural** is a premium, 100% offline-first Android music player crafted with **iOS Liquid Glass translucency** and **Nothing OS minimalism**. No accounts, no cloud uploads, **zero internet permission**.
+<h1 align="center">Aural v1.0.0</h1>
+
+<p align="center">
+  A minimal, 120Hz local-first Android music player in crisp <strong>Pure Black &amp; Crimson Red</strong> — selectable app icon colors, custom accents, HD vector icons, smooth spring animations, and zero clutter.
+</p>
+
+<p align="center">
+  <a href="https://github.com/rachitsharma029/Aural/releases/latest"><strong>Download Latest APK</strong></a> ·
+  <a href="https://github.com/rachitsharma029/Aural"><strong>GitHub</strong></a> ·
+  <a href="https://instagram.com/rachitsharma029"><strong>Instagram</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://buymeachai.ezee.li/rachitsharma029">
+    <img src="https://buymeachai.ezee.li/assets/images/buymeachai-button.png" alt="Buy Me A Chai" height="48" />
+  </a>
+</p>
+
+---
 
 ## Highlights
 
-- **Liquid Glass + Nothing OS Aesthetic**: Deep OLED black (`#000000`), crisp gallery white light mode, automatic system theme, translucent specular cards, hairline bevel borders, tabular monospace micro-labels, customizable blur intensity (Low / Medium / High), dynamic artwork palette extraction, and signature accent colors.
-- **Complete Local Music Library**: Fast `MediaStore` scanner supporting **MP3, FLAC, WAV, AAC, OGG, Opus, and M4A**. Browse **All Songs, Albums, Artists, Genres, Folders, Favorites, and Playlists** plus smart playlists (**Recently Played, Most Played, Recently Added, Favorites**).
-- **Rich Now Playing Experience**: Full-screen blurred artwork backdrop, smooth seek bar with elapsed & remaining time, floating mini-player above translucent bottom navigation, **synchronized LRC / embedded / manual lyrics editor**, **live FFT & harmonic waveform / spectrum / dot-matrix visualizer**, and **queue management** (play next, reorder, remove, clear upcoming, save as playlist).
-- **Audio Engine & Effects**: Built on **AndroidX Media3 ExoPlayer** & **`MediaLibraryService`** for gapless playback, smooth crossfade transitions (0–12s), playback speed (0.5×–2.0×), **5-band / 10-band Equalizer** (via `DynamicsProcessing` on API 28+ where supported), built-in & custom presets, **Bass Boost**, **Treble Control**, **Spatial Virtualizer**, and **ReplayGain / LoudnessEnhancer** normalization.
-- **System Integration**: Reliable foreground media playback service, notification & lock-screen controls, Bluetooth/headphone controls with auto-pause on disconnect, audio focus handling, **Android Auto** media library browse tree, and **2×2 compact + 4×2 full home screen widgets**.
-- **Power Tools**: On-device metadata & artwork editor (**JAudioTagger** + local Scoped Storage override fallback), **duplicate file detection** (SHA-256 partial hash + metadata match), hidden/excluded folder management, **multi-selection**, playback history & play counts, **library statistics**, **JSON backup/restore**, **M3U / M3U8 import & export**, native audio sharing, and set-as-ringtone support.
-- **Privacy & Edge-to-Edge Polish**: Zero `INTERNET` permission, Android 13+ storage & notification permission handling, edge-to-edge status bar / navigation bar / camera cutout insets, haptic feedback, and accessible contrast & scalable fonts.
+- **Minimal Red & Black Default UI**: Pure AMOLED `#000000` black with vivid `#FF1F3D` crimson accents by default — switch anytime between **Red, Amber, Violet, Azure, Cyan, Emerald, Rose, Artwork Dynamic, or Material You** plus Dark, Light, and System themes.
+- **7 HD App Icon Colors**: Matte **Black** (with crimson red bars) by default — switch anytime in **Settings → Appearance → App Icon Color** (**Black, Red, Amber, Violet, Azure, Cyan, Emerald** — adaptive + Android 13+ monochrome).
+- **120Hz High Refresh & Fluid Motion**: Requests the highest display refresh rate (90Hz / 120Hz / 144Hz), GPU-accelerated spring press animations on every option, smooth directional transitions, and gesture-driven predictive back animation.
+- **Focused 4-Tab Layout**: **Home, Library, Search, and Settings** — profile identity and compact listening stats sit right inside Settings with zero duplicated clutter.
+- **Complete Local Library**: Fast `MediaStore` scanner for **MP3, FLAC, WAV, AAC, OGG, Opus, and M4A** with Albums, Artists, Genres, Folders, Favorites, and Playlists.
+- **Now Playing & AudioFX**: Synced LRC / embedded / manual lyrics editor, live FFT & waveform/spectrum/dot-matrix visualizer, queue controls, gapless playback, crossfade, playback speed (0.5×–2.0×), 5/10-band Equalizer, Bass Boost, Treble, Virtualizer, and Volume Normalization.
+- **In-App Check for Update**: Check GitHub Releases directly from **Settings → Check for Update** and install updates cleanly right over your existing app without uninstalling.
+- **System Integration & Tools**: Android Auto browse tree, 5 pure-black home screen widgets, metadata & artwork editor, duplicate file detection, hidden folders, JSON backup/restore, M3U import/export, share & ringtone support.
+
+## Download & Support
+
+Grab the latest APK from [GitHub Releases](https://github.com/rachitsharma029/Aural/releases/latest).
+
+If you enjoy Aural, consider supporting development:
+
+[![Buy Me A Chai](https://buymeachai.ezee.li/assets/images/buymeachai-button.png)](https://buymeachai.ezee.li/rachitsharma029)
+
+## Developer
+
+- **Developer:** [@rachitsharma029](https://github.com/rachitsharma029/Aural)
+- **Instagram:** [@rachitsharma029](https://instagram.com/rachitsharma029)
+
+## Permissions
+
+- `READ_MEDIA_AUDIO` (Android 13+) / `READ_EXTERNAL_STORAGE` (Android 7–12): Scan and play local music files.
+- `POST_NOTIFICATIONS` (Android 13+): Show lock-screen playback controls.
+- `INTERNET`: Used **only** when you manually tap **Check for Update** (no accounts, no ads, no analytics, no telemetry).
+- `RECORD_AUDIO` *(optional)*: Live FFT visualizer capture.
+- `WRITE_SETTINGS` *(optional)*: Set a song as your ringtone.
 
 ## Building
 
@@ -21,22 +63,8 @@ Requires JDK 17+ and Android SDK 35.
 ./gradlew assembleRelease
 ```
 
-Release APK output is under `app/build/outputs/apk/release/` (R8 minified & resource-shrunk, well under 50 MB).
-
-## Permissions
-
-- `READ_MEDIA_AUDIO` (Android 13+) / `READ_EXTERNAL_STORAGE` (Android 8–12): Scan and play local audio files.
-- `POST_NOTIFICATIONS` (Android 13+): Display foreground playback controls.
-- `RECORD_AUDIO` *(optional)*: Real-time FFT capture for the audio visualizer (smooth harmonic animation works without it).
-- `WRITE_SETTINGS` *(optional)*: Set a song as your device ringtone.
-
-## Open-Source Stack
-
-- Kotlin 2.0.21, Jetpack Compose, Material 3, Navigation Compose
-- AndroidX Media3 (ExoPlayer & Session)
-- Room, DataStore Preferences, Coil, Palette
-- JAudioTagger 3.0.1 (LGPL v2.1), Kotlinx Coroutines & Serialization
+Release APK output is generated under `app/build/outputs/apk/release/`.
 
 ## License
 
-MIT License (application source). Third-party libraries retain their respective licenses listed inside **Settings → Open-Source Licenses**.
+MIT License — see [LICENSE](LICENSE). Third-party open-source licenses are listed inside **Settings → About → Open-Source Licenses**.

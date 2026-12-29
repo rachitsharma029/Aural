@@ -108,31 +108,4 @@ object Formatters {
         }
         return "Phone Speaker"
     }
-
-    fun listSupportedAudioDecoders(): List<AudioDecoderInfo> {
-        val targets = listOf(
-            "audio/mpeg" to "MP3",
-            "audio/flac" to "FLAC",
-            "audio/raw" to "WAV / PCM",
-            "audio/mp4a-latm" to "AAC / M4A",
-            "audio/vorbis" to "OGG Vorbis",
-            "audio/opus" to "Opus"
-        )
-        val codecs = try {
-            MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.filter { !it.isEncoder }
-        } catch (_: Exception) {
-            emptyList()
-        }
-        return targets.map { (mime, label) ->
-            val match = codecs.firstOrNull { info ->
-                info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-            }
-            AudioDecoderInfo(
-                mimeType = mime,
-                label = label,
-                supported = match != null,
-                decoderName = match?.name ?: "Media3 software / unavailable"
-            )
-        }
-    }
 }

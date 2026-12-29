@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.aural.music.model.AccentPreset
+import app.aural.music.model.AppIconStyle
 import app.aural.music.model.BlurIntensity
 import app.aural.music.model.EqState
 import app.aural.music.model.RepeatModeOption
@@ -40,6 +41,7 @@ class AuralPreferences(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset")
+        val APP_ICON_STYLE = stringPreferencesKey("app_icon_style")
         val BLUR_INTENSITY = stringPreferencesKey("blur_intensity")
         val ANIMATIONS_ENABLED = booleanPreferencesKey("animations_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
@@ -83,11 +85,12 @@ class AuralPreferences(private val context: Context) {
     val settingsFlow: Flow<UserSettings> = context.auralDataStore.data.map { prefs ->
         UserSettings(
             themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.AMOLED),
-            accentPreset = enumOrDefault(prefs[Keys.ACCENT_PRESET], AccentPreset.DYNAMIC),
-            blurIntensity = enumOrDefault(prefs[Keys.BLUR_INTENSITY], BlurIntensity.MEDIUM),
+            accentPreset = enumOrDefault(prefs[Keys.ACCENT_PRESET], AccentPreset.RED),
+            appIconStyle = enumOrDefault(prefs[Keys.APP_ICON_STYLE], AppIconStyle.BLACK),
+            blurIntensity = enumOrDefault(prefs[Keys.BLUR_INTENSITY], BlurIntensity.LOW),
             animationsEnabled = prefs[Keys.ANIMATIONS_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-            glowEffectsEnabled = prefs[Keys.GLOW_ENABLED] ?: true,
+            glowEffectsEnabled = prefs[Keys.GLOW_ENABLED] ?: false,
             amoledWidgets = prefs[Keys.AMOLED_WIDGETS] ?: true,
             profileName = prefs[Keys.PROFILE_NAME]?.takeIf { it.isNotBlank() } ?: "Listener",
             profileAvatarPath = prefs[Keys.PROFILE_AVATAR_PATH]?.takeIf { it.isNotBlank() },
@@ -139,6 +142,7 @@ class AuralPreferences(private val context: Context) {
         context.auralDataStore.edit { p ->
             p[Keys.THEME_MODE] = s.themeMode.name
             p[Keys.ACCENT_PRESET] = s.accentPreset.name
+            p[Keys.APP_ICON_STYLE] = s.appIconStyle.name
             p[Keys.BLUR_INTENSITY] = s.blurIntensity.name
             p[Keys.ANIMATIONS_ENABLED] = s.animationsEnabled
             p[Keys.HAPTICS_ENABLED] = s.hapticsEnabled

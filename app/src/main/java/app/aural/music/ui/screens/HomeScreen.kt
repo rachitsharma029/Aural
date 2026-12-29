@@ -72,7 +72,6 @@ import java.util.Calendar
 fun HomeScreen(
     songs: List<Song>,
     artists: List<ArtistGroup>,
-    stats: LibraryStats,
     profileName: String,
     profileAvatarPath: String?,
     currentSongId: Long?,
@@ -138,7 +137,7 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         AuralDotBadge(
-                            text = if (isPlaying) "Aural · Playing" else if (colors.isAmoled) "Aural · AMOLED" else "Aural · Offline",
+                            text = if (isPlaying) "Now Playing" else "Aural",
                             isLive = isPlaying
                         )
                         Spacer(Modifier.height(4.dp))
@@ -324,7 +323,7 @@ fun HomeScreen(
                             title = "Recent",
                             count = "${recentlyPlayed.size} tracks",
                             icon = Icons.Rounded.History,
-                            tint = Color(0xFF0A84FF),
+                            tint = colors.accent,
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenSmartList("Recently Played", recentlyPlayed) }
                         )
@@ -332,7 +331,7 @@ fun HomeScreen(
                             title = "Top Played",
                             count = "${mostPlayed.size} tracks",
                             icon = Icons.AutoMirrored.Rounded.TrendingUp,
-                            tint = Color(0xFFFF6B35),
+                            tint = colors.accent,
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenSmartList("Most Played", mostPlayed) }
                         )
@@ -342,7 +341,7 @@ fun HomeScreen(
                             title = "New Added",
                             count = "${recentlyAdded.size} tracks",
                             icon = Icons.Rounded.AutoAwesome,
-                            tint = Color(0xFFBF5AF2),
+                            tint = colors.accent,
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenSmartList("Recently Added", recentlyAdded) }
                         )
@@ -350,30 +349,10 @@ fun HomeScreen(
                             title = "Favorites",
                             count = "${favorites.size} tracks",
                             icon = AuralIcons.HeartBold,
-                            tint = Color(0xFFFF375F),
+                            tint = colors.accent,
                             modifier = Modifier.weight(1f),
                             onClick = { onOpenSmartList("Favorites", favorites) }
                         )
-                    }
-                }
-            }
-
-            // Compact Library Telemetry Pill
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-                    onClick = onOpenLibrary
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        MiniStat("SONGS", "${stats.totalSongs}")
-                        MiniStat("ALBUMS", "${stats.totalAlbums}")
-                        MiniStat("ARTISTS", "${stats.totalArtists}")
-                        MiniStat("SIZE", Formatters.formatFileSize(stats.totalSizeBytes))
                     }
                 }
             }
@@ -577,22 +556,5 @@ private fun HorizontalSongCarousel(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiniStat(label: String, value: String) {
-    val colors = LocalAuralColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = colors.textPrimary
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-            color = colors.textTertiary
-        )
     }
 }

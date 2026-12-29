@@ -184,15 +184,31 @@ enum class ThemeMode(val label: String) {
 
 @Serializable
 enum class AccentPreset(val label: String, val colorHex: Long) {
-    DYNAMIC("Artwork", 0xFFFF375F),
-    MATERIAL_YOU("Material You", 0xFF6750A4),
-    RED("Crimson", 0xFFFF375F),
+    RED("Red", 0xFFFF1F3D),
     ORANGE("Amber", 0xFFFF6B35),
     PURPLE("Violet", 0xFFBF5AF2),
     BLUE("Azure", 0xFF0A84FF),
     CYAN("Cyan", 0xFF32D2E6),
     GREEN("Emerald", 0xFF30D158),
-    PINK("Rose", 0xFFFF4F8B)
+    PINK("Rose", 0xFFFF4F8B),
+    DYNAMIC("Artwork", 0xFFFF1F3D),
+    MATERIAL_YOU("Material You", 0xFF6750A4)
+}
+
+@Serializable
+enum class AppIconStyle(
+    val label: String,
+    val bgHex: Long,
+    val barHex: Long,
+    val componentClass: String
+) {
+    BLACK("Black", 0xFF0C0C0F, 0xFFFF1F3D, "app.aural.music.MainActivity"),
+    RED("Red", 0xFFE00920, 0xFFFFFFFF, "app.aural.music.MainActivityAliasRed"),
+    ORANGE("Amber", 0xFFFF6B35, 0xFFFFFFFF, "app.aural.music.MainActivityAliasOrange"),
+    PURPLE("Violet", 0xFFBF5AF2, 0xFFFFFFFF, "app.aural.music.MainActivityAliasPurple"),
+    BLUE("Azure", 0xFF0A84FF, 0xFFFFFFFF, "app.aural.music.MainActivityAliasBlue"),
+    CYAN("Cyan", 0xFF16B8CC, 0xFFFFFFFF, "app.aural.music.MainActivityAliasCyan"),
+    GREEN("Emerald", 0xFF30D158, 0xFFFFFFFF, "app.aural.music.MainActivityAliasGreen")
 }
 
 @Serializable
@@ -264,11 +280,12 @@ data class EqState(
 @Serializable
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.AMOLED,
-    val accentPreset: AccentPreset = AccentPreset.DYNAMIC,
-    val blurIntensity: BlurIntensity = BlurIntensity.MEDIUM,
+    val accentPreset: AccentPreset = AccentPreset.RED,
+    val appIconStyle: AppIconStyle = AppIconStyle.BLACK,
+    val blurIntensity: BlurIntensity = BlurIntensity.LOW,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val glowEffectsEnabled: Boolean = true,
+    val glowEffectsEnabled: Boolean = false,
     val amoledWidgets: Boolean = true,
     val profileName: String = "Listener",
     val profileAvatarPath: String? = null,

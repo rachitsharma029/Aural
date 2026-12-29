@@ -1,5 +1,12 @@
 package app.aural.music.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -315,14 +322,25 @@ fun LibraryScreen(
             }
         }
 
-        // Body
-        if (activeCollection != null) {
+        // Body with smooth forward/back slide animation
+        AnimatedContent(
+            targetState = activeCollection,
+            transitionSpec = {
+                val enteringCollection = targetState != null
+                val dir = if (enteringCollection) 1 else -1
+                val dur = if (colors.animationsEnabled) 250 else 0
+                (fadeIn(tween(dur)) + slideInHorizontally(tween(dur)) { it * dir / 6 }) togetherWith
+                    (fadeOut(tween(dur / 2 + 40)) + slideOutHorizontally(tween(dur)) { -it * dir / 8 })
+            },
+            label = "libraryCollectionTransition"
+        ) { currentCollection ->
+        if (currentCollection != null) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (activeCollection.songs.isNotEmpty()) {
+                if (currentCollection.songs.isNotEmpty()) {
                     item {
                         Row(
                             modifier = Modifier
@@ -334,7 +352,7 @@ fun LibraryScreen(
                                 tinted = true,
                                 shape = RoundedCornerShape(16.dp),
                                 padding = PaddingValues(vertical = 12.dp),
-                                onClick = { onPlayQueue(activeCollection.songs, 0, false) },
+                                onClick = { onPlayQueue(currentCollection.songs, 0, false) },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
@@ -350,7 +368,7 @@ fun LibraryScreen(
                             GlassCard(
                                 shape = RoundedCornerShape(16.dp),
                                 padding = PaddingValues(vertical = 12.dp),
-                                onClick = { onPlayQueue(activeCollection.songs.shuffled(), 0, true) },
+                                onClick = { onPlayQueue(currentCollection.songs.shuffled(), 0, true) },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
@@ -366,12 +384,12 @@ fun LibraryScreen(
                         }
                     }
                 }
-                if (activeCollection.songs.isEmpty()) {
+                if (currentCollection.songs.isEmpty()) {
                     item {
                         EmptyLibraryNotice("No tracks in this collection yet.")
                     }
                 } else {
-                    itemsIndexed(activeCollection.songs, key = { idx, s -> "col_${idx}_${s.id}" }) { idx, song ->
+                    itemsIndexed(currentCollection.songs, key = { idx, s -> "col_${idx}_${s.id}" }) { idx, song ->
                         Box(Modifier.padding(horizontal = 10.dp)) {
                             SongRow(
                                 song = song,
@@ -381,15 +399,11 @@ fun LibraryScreen(
                                 isSelected = song.id in selectedIds,
                                 onClick = {
                                     if (selectionMode) toggleSelect(song.id)
-                                    else onPlayQueue(activeCollection.songs, idx, false)
+                                    else onPlayQueue(currentCollection.songs, idx, false)
                                 },
                                 onLongClick = { toggleSelect(song.id) },
                                 onMoreClick = {
-                                    if (activeCollection.playlist != null) {
-                                        onSongMore(song)
-                                    } else {
-                                        onSongMore(song)
-                                    }
+                                    onSongMore(song)
                                 }
                             )
                         }
@@ -500,7 +514,7 @@ fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(genres, key = { it.name }) { genre ->
-                            val vis = categoryVisualForGenre(genre.name)
+                            val vis = categoryVisualForGenre(genre.name, colors.accent)
                             GlassCard(
                                 shape = RoundedCornerShape(22.dp),
                                 padding = PaddingValues(14.dp),
@@ -643,6 +657,7 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
         }
     }
 }

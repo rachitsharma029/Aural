@@ -56,31 +56,31 @@ fun PermissionScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            AuralDotBadge(text = "Aural · Offline v2.2.0", isLive = true)
+            AuralDotBadge(text = "Aural", isLive = true)
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 GlassCard(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(22.dp),
                     tinted = true,
-                    padding = PaddingValues(20.dp),
-                    modifier = Modifier.size(76.dp)
+                    padding = PaddingValues(18.dp),
+                    modifier = Modifier.size(74.dp)
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
+                            imageVector = app.aural.music.ui.components.AuralIcons.AuralWaveMark,
                             contentDescription = null,
                             tint = colors.accent,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(38.dp)
                         )
                     }
                 }
                 Text(
-                    text = "Your music.\nPurely offline.",
+                    text = "Your music.\nPurely minimal.",
                     style = MaterialTheme.typography.displaySmall,
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "Aural scans audio stored on your device — no accounts, no cloud uploads, zero internet permission.",
+                    text = "Aural plays audio stored right on your device — no accounts, no ads, no tracking.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.textSecondary
                 )

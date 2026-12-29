@@ -164,18 +164,18 @@ fun SearchScreen(
                 ) {
                     Text("BROWSE CATEGORIES", style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseTile("Lossless", "${losslessSongs.size} Hi-Res", Icons.Rounded.GraphicEq, Color(0xFF32D2E6), Modifier.weight(1f)) {
+                        BrowseTile("Lossless", "${losslessSongs.size} Hi-Res", Icons.Rounded.GraphicEq, colors.accent, Modifier.weight(1f)) {
                             onOpenGroup("Lossless Audio", losslessSongs)
                         }
-                        BrowseTile("Favorites", "${favoriteSongs.size} tracks", AuralIcons.HeartBold, Color(0xFFFF375F), Modifier.weight(1f)) {
+                        BrowseTile("Favorites", "${favoriteSongs.size} tracks", AuralIcons.HeartBold, colors.accent, Modifier.weight(1f)) {
                             onOpenGroup("Favorites", favoriteSongs)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrowseTile("Recent", "${recentSongs.size} tracks", Icons.Rounded.History, Color(0xFF0A84FF), Modifier.weight(1f)) {
+                        BrowseTile("Recent", "${recentSongs.size} tracks", Icons.Rounded.History, colors.accent, Modifier.weight(1f)) {
                             onOpenGroup("Recently Played", recentSongs)
                         }
-                        BrowseTile("Fresh", "${freshSongs.size} tracks", Icons.Rounded.AutoAwesome, Color(0xFFBF5AF2), Modifier.weight(1f)) {
+                        BrowseTile("Fresh", "${freshSongs.size} tracks", Icons.Rounded.AutoAwesome, colors.accent, Modifier.weight(1f)) {
                             onOpenGroup("Recently Added", freshSongs)
                         }
                     }
@@ -250,7 +250,7 @@ fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(matchingGenres, key = { "gen_${it.name}" }) { genre ->
-                        val vis = categoryVisualForGenre(genre.name)
+                        val vis = categoryVisualForGenre(genre.name, colors.accent)
                         GlassPill(
                             label = "${genre.name} (${genre.songCount})",
                             leadingIcon = vis.icon,

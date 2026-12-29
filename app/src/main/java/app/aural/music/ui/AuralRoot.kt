@@ -3,13 +3,27 @@ package app.aural.music.ui
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,10 +31,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -54,7 +70,6 @@ import app.aural.music.ui.screens.MetadataEditorDialog
 import app.aural.music.ui.screens.NowPlayingSheet
 import app.aural.music.ui.screens.PermissionScreen
 import app.aural.music.ui.screens.PlaylistEditorDialog
-import app.aural.music.ui.screens.ProfileScreen
 import app.aural.music.ui.screens.SearchScreen
 import app.aural.music.ui.screens.SettingsScreen
 import app.aural.music.ui.screens.SleepTimerDialog
@@ -98,6 +113,8 @@ fun AuralRoot(
     val scanError by viewModel.scanError.collectAsState()
     val duplicates by viewModel.duplicates.collectAsState()
     val isDetectingDuplicates by viewModel.isDetectingDuplicates.collectAsState()
+    val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsState()
+    val updateResult by viewModel.updateResult.collectAsState()
     val sleepRemainingMs by viewModel.sleepRemainingMs.collectAsState()
     val sleepEndOfTrack by viewModel.sleepEndOfTrack.collectAsState()
     val audioOutputName by viewModel.audioOutputName.collectAsState()
@@ -161,9 +178,22 @@ fun AuralRoot(
         )
     }
 
-    BackHandler(enabled = showNowPlaying || activeCollection != null || currentTab != MainNavTab.HOME) {
+    var nowPlayingBackProgress by remember { mutableFloatStateOf(0f) }
+
+    PredictiveBackHandler(enabled = showNowPlaying) { progress ->
+        try {
+            progress.collect { backEvent ->
+                nowPlayingBackProgress = backEvent.progress.coerceIn(0f, 1f)
+            }
+            nowPlayingBackProgress = 0f
+            showNowPlaying = false
+        } catch (_: CancellationException) {
+            nowPlayingBackProgress = 0f
+        }
+    }
+
+    BackHandler(enabled = !showNowPlaying && (activeCollection != null || currentTab != MainNavTab.HOME)) {
         when {
-            showNowPlaying -> showNowPlaying = false
             activeCollection != null -> activeCollection = null
             currentTab != MainNavTab.HOME -> currentTab = MainNavTab.HOME
         }
@@ -195,11 +225,25 @@ fun AuralRoot(
         Box(modifier = Modifier.fillMaxSize()) {
             AmbientArtworkBackground(artworkUri = currentSong?.displayArtworkUri)
 
-            when (currentTab) {
-                MainNavTab.HOME -> HomeScreen(
+            AnimatedContent(
+                targetState = currentTab,
+                transitionSpec = {
+                    val forward = targetState.ordinal >= initialState.ordinal
+                    val dur = if (settings.animationsEnabled) 260 else 0
+                    val shift = if (forward) 1 else -1
+                    (fadeIn(tween(dur)) +
+                        slideInHorizontally(tween(dur)) { it * shift / 10 } +
+                        scaleIn(tween(dur), initialScale = 0.985f)) togetherWith
+                        (fadeOut(tween(dur / 2 + 40)) +
+                            slideOutHorizontally(tween(dur)) { -it * shift / 12 } +
+                            scaleOut(tween(dur), targetScale = 0.985f))
+                },
+                label = "mainTabTransition"
+            ) { tab ->
+                when (tab) {
+                    MainNavTab.HOME -> HomeScreen(
                     songs = songs,
                     artists = artists,
-                    stats = stats,
                     profileName = settings.profileName,
                     profileAvatarPath = settings.profileAvatarPath,
                     currentSongId = currentSong?.id,
@@ -210,7 +254,7 @@ fun AuralRoot(
                     onPlayQueue = { list, idx, shuffle -> viewModel.playback.playQueue(list, idx, shuffle) },
                     onOpenSearch = { currentTab = MainNavTab.SEARCH },
                     onOpenLibrary = { currentTab = MainNavTab.LIBRARY },
-                    onOpenProfile = { currentTab = MainNavTab.PROFILE },
+                    onOpenProfile = { currentTab = MainNavTab.SETTINGS },
                     onRescan = { viewModel.scanLibrary(silent = false) },
                     onSongMore = { menuSong = it },
                     onOpenSmartList = { title, list ->
@@ -280,22 +324,6 @@ fun AuralRoot(
                     onSongMore = { menuSong = it }
                 )
 
-                MainNavTab.PROFILE -> ProfileScreen(
-                    settings = settings,
-                    stats = stats,
-                    history = history,
-                    currentSongId = currentSong?.id,
-                    isPlaying = playback.isPlaying,
-                    bottomPadding = contentBottomPadding,
-                    onUpdateProfileName = viewModel::updateProfileName,
-                    onUpdateProfileAvatar = viewModel::updateProfileAvatar,
-                    onPlayQueue = { list, idx -> viewModel.playback.playQueue(list, idx) },
-                    onSongMore = { menuSong = it },
-                    onOpenEqualizer = { showEqSheet = true },
-                    onExportBackup = { exportBackupLauncher.launch("aural_backup_v2.json") },
-                    onOpenSettings = { currentTab = MainNavTab.SETTINGS }
-                )
-
                 MainNavTab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     stats = stats,
@@ -306,8 +334,12 @@ fun AuralRoot(
                     isScanning = isScanning,
                     scanStatus = scanStatus,
                     hasRecordAudioPermission = hasRecordAudioPermission,
+                    isCheckingUpdate = isCheckingUpdate,
+                    updateResult = updateResult,
                     bottomPadding = contentBottomPadding,
                     onUpdateSettings = viewModel::updateSettings,
+                    onUpdateProfileName = viewModel::updateProfileName,
+                    onUpdateProfileAvatar = viewModel::updateProfileAvatar,
                     onOpenEqualizer = { showEqSheet = true },
                     onRescan = { viewModel.scanLibrary(silent = false) },
                     onDetectDuplicates = viewModel::detectDuplicates,
@@ -316,18 +348,23 @@ fun AuralRoot(
                     onExportBackup = { exportBackupLauncher.launch("aural_backup_v2.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                     onImportM3u = { importM3uLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "text/plain", "*/*")) },
-                    onRequestMicPermission = onRequestMicPermission
+                    onRequestMicPermission = onRequestMicPermission,
+                    onCheckForUpdates = viewModel::checkForUpdates,
+                    onDismissUpdateDialog = viewModel::dismissUpdateDialog,
+                    onOpenUrl = viewModel::openExternalUrl,
+                    onSelectAppIcon = viewModel::setAppIconStyle
                 )
             }
+            }
 
-            // Floating Mini Player anchored cleanly above 5-tab Floating Navigation Bar
+            // Floating Mini Player anchored cleanly above 4-tab Floating Navigation Bar
             currentSong?.let { song ->
                 val dur = playback.durationMs.coerceAtLeast(song.durationMs).coerceAtLeast(1L)
                 val progress = (playback.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
                 AnimatedVisibility(
                     visible = !showNowPlaying,
-                    enter = fadeIn() + slideInVertically { it / 2 },
-                    exit = fadeOut() + slideOutVertically { it / 2 },
+                    enter = fadeIn(tween(220)) + slideInVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { it / 2 },
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 2 },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
@@ -345,11 +382,11 @@ fun AuralRoot(
                 }
             }
 
-            // Floating Solid iOS Bottom Navigation
+            // Floating Solid Bottom Navigation
             AnimatedVisibility(
                 visible = !showNowPlaying,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                enter = fadeIn(tween(220)) + slideInVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it },
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 FloatingBottomNav(
@@ -361,12 +398,23 @@ fun AuralRoot(
                 )
             }
 
-            // Full-Screen Now Playing Sheet
+            // Full-Screen Now Playing Sheet with 120Hz spring motion & predictive back gesture
             AnimatedVisibility(
                 visible = showNowPlaying && currentSong != null,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                enter = slideInVertically(spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(200))
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val p = nowPlayingBackProgress
+                            scaleX = 1f - 0.08f * p
+                            scaleY = 1f - 0.08f * p
+                            translationY = size.height * 0.14f * p
+                            alpha = 1f - 0.22f * p
+                        }
+                ) {
                 currentSong?.let { song ->
                     NowPlayingSheet(
                         song = song,
@@ -409,9 +457,10 @@ fun AuralRoot(
                         onRetryPlayback = { viewModel.playback.retryCurrent() }
                     )
                 }
+                }
             }
 
-            // Snackbar above both bottom chrome and Now Playing sheet so playback errors are always visible
+            // Dark theme-matched Snackbar (never harsh default white)
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
@@ -422,7 +471,18 @@ fun AuralRoot(
                         start = 16.dp,
                         end = 16.dp
                     )
-            )
+            ) { data ->
+                val colors = LocalAuralColors.current
+                val shape = RoundedCornerShape(16.dp)
+                Snackbar(
+                    snackbarData = data,
+                    shape = shape,
+                    containerColor = colors.surfaceElevated,
+                    contentColor = colors.textPrimary,
+                    actionColor = colors.accent,
+                    modifier = Modifier.border(0.9.dp, colors.borderSubtle, shape)
+                )
+            }
         }
 
         // Modals & Bottom Sheets

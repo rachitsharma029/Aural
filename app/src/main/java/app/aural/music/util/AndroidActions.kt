@@ -70,4 +70,11 @@ object AndroidActions {
         }
         context.startActivity(intent)
     }
+
+    fun openUrl(context: Context, url: String): Result<Unit> = runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
 }

@@ -4,6 +4,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -209,7 +216,20 @@ fun NowPlayingSheet(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedContent(targetState = panel, label = "npCenter") { target ->
+                AnimatedContent(
+                    targetState = panel,
+                    transitionSpec = {
+                        val forward = targetState.ordinal >= initialState.ordinal
+                        val dir = if (forward) 1 else -1
+                        val dur = if (colors.animationsEnabled) 240 else 0
+                        (fadeIn(tween(dur)) +
+                            slideInHorizontally(tween(dur)) { it * dir / 8 } +
+                            scaleIn(tween(dur), initialScale = 0.96f)) togetherWith
+                            (fadeOut(tween(dur / 2 + 30)) +
+                                slideOutHorizontally(tween(dur)) { -it * dir / 10 })
+                    },
+                    label = "npCenter"
+                ) { target ->
                     when (target) {
                         NowPlayingPanel.ART -> {
                             Column(
@@ -265,7 +285,7 @@ fun NowPlayingSheet(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (visualizerFrame.isLiveCapture) "LIVE FFT CAPTURE" else "AMOLED AUDIO WAVE",
+                                        text = if (visualizerFrame.isLiveCapture) "LIVE FFT" else "AUDIO WAVE",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.accent
                                     )

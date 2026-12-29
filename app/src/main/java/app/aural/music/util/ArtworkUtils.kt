@@ -27,9 +27,9 @@ data class ArtworkColors(
 object ArtworkUtils {
 
     val DefaultColors = ArtworkColors(
-        primary = Color(0xFFFF3B30),
-        secondary = Color(0xFF4DA6FF),
-        backgroundTint = Color(0xFF1A1418)
+        primary = Color(0xFFFF1F3D),
+        secondary = Color(0xFFFF5269),
+        backgroundTint = Color(0xFF18080B)
     )
 
     suspend fun extractColors(context: Context, artworkUri: String?): ArtworkColors =

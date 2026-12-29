@@ -1,6 +1,11 @@
 package app.aural.music.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,33 +21,38 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -60,12 +69,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aural.music.BuildConfig
 import app.aural.music.model.AccentPreset
+import app.aural.music.model.AppIconStyle
 import app.aural.music.model.DuplicateGroup
 import app.aural.music.model.FolderGroup
 import app.aural.music.model.LibraryStats
@@ -74,10 +86,15 @@ import app.aural.music.model.ThemeMode
 import app.aural.music.model.UserSettings
 import app.aural.music.model.VisualizerStyle
 import app.aural.music.ui.components.AuralDotBadge
+import app.aural.music.ui.components.AuralIcons
 import app.aural.music.ui.components.GlassCard
 import app.aural.music.ui.components.GlassPill
+import app.aural.music.ui.components.auralAnimatedClick
 import app.aural.music.ui.theme.LocalAuralColors
+import app.aural.music.util.AuralLinks
 import app.aural.music.util.Formatters
+import app.aural.music.util.UpdateCheckResult
+import coil.compose.AsyncImage
 import java.util.Locale
 
 @Composable
@@ -91,8 +108,12 @@ fun SettingsScreen(
     isScanning: Boolean,
     scanStatus: String?,
     hasRecordAudioPermission: Boolean,
+    isCheckingUpdate: Boolean,
+    updateResult: UpdateCheckResult?,
     bottomPadding: Dp,
     onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit,
+    onUpdateProfileName: (String) -> Unit,
+    onUpdateProfileAvatar: (Uri) -> Unit,
     onOpenEqualizer: () -> Unit,
     onRescan: () -> Unit,
     onDetectDuplicates: () -> Unit,
@@ -101,16 +122,38 @@ fun SettingsScreen(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onImportM3u: () -> Unit,
-    onRequestMicPermission: () -> Unit
+    onRequestMicPermission: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdateDialog: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onSelectAppIcon: (AppIconStyle) -> Unit
 ) {
     val colors = LocalAuralColors.current
     var showDuplicatesDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
-    var showInfoDialog by remember { mutableStateOf(false) }
     var showLicensesDialog by remember { mutableStateOf(false) }
-    var showDecodersDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onUpdateProfileAvatar(uri)
+    }
 
     val hiddenFolders = remember(folders) { folders.filter { it.isExcluded } }
+    val appVersionDisplay = remember {
+        BuildConfig.VERSION_NAME.removeSuffix("-debug").ifBlank { BuildConfig.VERSION_NAME }
+    }
+
+    val solidPresets = remember {
+        listOf(
+            AccentPreset.RED,
+            AccentPreset.ORANGE,
+            AccentPreset.PURPLE,
+            AccentPreset.BLUE,
+            AccentPreset.CYAN,
+            AccentPreset.GREEN,
+            AccentPreset.PINK
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -126,25 +169,177 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AuralDotBadge(text = "Aural v2.2.0 · Solid iOS Bold")
+                AuralDotBadge(text = "Aural")
                 Text("Settings", style = MaterialTheme.typography.displayLarge, color = colors.textPrimary)
             }
         }
 
-        // Appearance
+        // Compact merged Profile + Library Summary Card
         item {
-            SettingsSection("APPEARANCE & AMOLED") {
-                Text("Theme Mode", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            GlassCard(
+                tinted = true,
+                shape = RoundedCornerShape(26.dp),
+                padding = PaddingValues(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(colors.accent)
+                                .clickable {
+                                    avatarPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!settings.profileAvatarPath.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = "file://${settings.profileAvatarPath}",
+                                    contentDescription = "Profile photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Text(
+                                    text = settings.profileName.firstOrNull()?.uppercase() ?: "A",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = settings.profileName,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Local listener · Tap photo to change",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(onClick = { showEditProfileDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "Edit profile",
+                                tint = colors.accent,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = colors.accent.copy(alpha = 0.22f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatCell("SONGS", "${stats.totalSongs}")
+                        StatCell("ALBUMS", "${stats.totalAlbums}")
+                        StatCell("PLAYS", "${stats.totalPlays}")
+                        StatCell("SIZE", Formatters.formatFileSize(stats.totalSizeBytes))
+                    }
+                }
+            }
+        }
+
+        // Featured Support & Updates Section
+        item {
+            SettingsSection("SUPPORT & UPDATES") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.accentSoft)
+                        .border(0.9.dp, colors.accent.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
+                        .auralAnimatedClick(pressedScale = 0.97f) { onOpenUrl(AuralLinks.BUY_ME_A_CHAI_URL) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = AuralIcons.ChaiCup,
+                            contentDescription = "Buy Me A Chai",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Buy Me A Chai",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "Support ${AuralLinks.DEV_HANDLE} · buymeachai.ezee.li",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowOutward,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                SettingsActionRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = if (isCheckingUpdate) "Checking for updates…" else "Check for Update",
+                    subtitle = "Current version v$appVersionDisplay · GitHub Releases",
+                    trailing = if (isCheckingUpdate) {
+                        {
+                            CircularProgressIndicator(
+                                color = colors.accent,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
+                    onClick = onCheckForUpdates
+                )
+            }
+        }
+
+        // Appearance (Red + Black default, customizable)
+        item {
+            SettingsSection("APPEARANCE") {
+                Text("Theme", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         val selected = settings.themeMode == mode
                         val previewBg = when (mode) {
                             ThemeMode.AMOLED -> Color(0xFF000000)
-                            ThemeMode.DARK -> Color(0xFF1C1C22)
+                            ThemeMode.DARK -> Color(0xFF1A1A20)
                             ThemeMode.LIGHT -> Color(0xFFF2F2F7)
-                            ThemeMode.SYSTEM -> Color(0xFF2E2E38)
+                            ThemeMode.SYSTEM -> Color(0xFF2B2B33)
                         }
-                        val previewText = if (mode == ThemeMode.LIGHT) Color(0xFF0A0A0E) else Color.White
+                        val previewDot = if (selected) colors.accent else if (mode == ThemeMode.LIGHT) Color.Black else Color.White
                         GlassCard(
                             tinted = selected,
                             shape = RoundedCornerShape(16.dp),
@@ -159,16 +354,17 @@ fun SettingsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(26.dp)
                                         .clip(CircleShape)
-                                        .background(previewBg),
+                                        .background(previewBg)
+                                        .border(0.75.dp, colors.borderSubtle, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(10.dp)
+                                            .size(9.dp)
                                             .clip(CircleShape)
-                                            .background(if (selected) colors.accent else previewText.copy(alpha = 0.6f))
+                                            .background(previewDot.copy(alpha = if (selected) 1f else 0.55f))
                                     )
                                 }
                                 Text(
@@ -181,18 +377,114 @@ fun SettingsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Text("Accent Color & Material You", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(AccentPreset.entries) { preset ->
-                        GlassPill(
-                            label = preset.label,
-                            selected = settings.accentPreset == preset,
-                            onClick = { onUpdateSettings { it.copy(accentPreset = preset) } }
-                        )
+
+                Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Accent Color", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                    Text(
+                        text = settings.accentPreset.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(solidPresets) { preset ->
+                        val selected = settings.accentPreset == preset
+                        val swatchColor = Color(preset.colorHex)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .auralAnimatedClick(pressedScale = 0.88f) {
+                                    onUpdateSettings { it.copy(accentPreset = preset) }
+                                }
+                                .clip(CircleShape)
+                                .background(swatchColor)
+                                .then(
+                                    if (selected) Modifier.border(2.5.dp, colors.textPrimary, CircleShape)
+                                    else Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = preset.label,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassPill(
+                        label = "Artwork Color",
+                        selected = settings.accentPreset == AccentPreset.DYNAMIC,
+                        onClick = { onUpdateSettings { it.copy(accentPreset = AccentPreset.DYNAMIC) } }
+                    )
+                    GlassPill(
+                        label = "Material You",
+                        selected = settings.accentPreset == AccentPreset.MATERIAL_YOU,
+                        onClick = { onUpdateSettings { it.copy(accentPreset = AccentPreset.MATERIAL_YOU) } }
+                    )
+                }
+
                 Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("App Icon Color", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                    Text(
+                        text = settings.appIconStyle.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(AppIconStyle.entries) { iconStyle ->
+                        val selected = settings.appIconStyle == iconStyle
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .auralAnimatedClick(pressedScale = 0.90f) { onSelectAppIcon(iconStyle) }
+                                .padding(vertical = 2.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(iconStyle.bgHex))
+                                    .then(
+                                        if (selected) Modifier.border(2.4.dp, colors.textPrimary, RoundedCornerShape(14.dp))
+                                        else Modifier.border(1.dp, colors.borderSubtle, RoundedCornerShape(14.dp))
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = AuralIcons.AuralWaveMark,
+                                    contentDescription = iconStyle.label,
+                                    tint = Color(iconStyle.barHex),
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Text(
+                                text = iconStyle.label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = if (selected) colors.accent else colors.textTertiary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(2.dp))
                 Text("Visualizer Style", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(VisualizerStyle.entries) { style ->
@@ -203,9 +495,10 @@ fun SettingsScreen(
                         )
                     }
                 }
+
                 SettingsToggleRow(
-                    title = "OLED-Optimized Dark Widgets",
-                    subtitle = "Use true #000000 pure-black widget surfaces",
+                    title = "Pure Black Widgets",
+                    subtitle = "Use #000000 OLED home screen widgets",
                     checked = settings.amoledWidgets,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(amoledWidgets = v) } }
                 )
@@ -213,37 +506,37 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = Icons.Rounded.GraphicEq,
                         title = "Enable Live FFT Visualizer",
-                        subtitle = "Optional audio-session permission for real frequency capture.",
+                        subtitle = "Optional mic session permission for real frequency bars",
                         onClick = onRequestMicPermission
                     )
                 }
                 SettingsToggleRow(
                     title = "Smooth Animations",
-                    subtitle = "Expressive morphing controls and artwork scale animations",
+                    subtitle = "Control morphing & transition animations",
                     checked = settings.animationsEnabled,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(animationsEnabled = v) } }
                 )
                 SettingsToggleRow(
                     title = "Haptic Feedback",
-                    subtitle = "Subtle vibration on controls and gestures",
+                    subtitle = "Subtle tap feedback on controls",
                     checked = settings.hapticsEnabled,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(hapticsEnabled = v) } }
                 )
             }
         }
 
-        // Playback & AudioFX
+        // Playback & Audio
         item {
             SettingsSection("PLAYBACK & AUDIO") {
                 SettingsActionRow(
                     icon = Icons.Rounded.Equalizer,
                     title = "Equalizer & AudioFX",
-                    subtitle = "5-band / 10-band EQ, presets, bass, treble & virtualizer",
+                    subtitle = "5 / 10-band EQ, presets, bass & virtualizer",
                     onClick = onOpenEqualizer
                 )
                 SettingsToggleRow(
                     title = "Gapless Playback",
-                    subtitle = "Seamless track transitions for albums & live sets",
+                    subtitle = "Seamless transitions between tracks",
                     checked = settings.gaplessPlayback,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(gaplessPlayback = v) } }
                 )
@@ -261,7 +554,11 @@ fun SettingsScreen(
                         onValueChange = { v -> onUpdateSettings { it.copy(crossfadeSeconds = v.toInt()) } },
                         valueRange = 0f..12f,
                         steps = 11,
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = colors.accent)
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = colors.accent,
+                            inactiveTrackColor = colors.surfaceSubtle
+                        )
                     )
                 }
                 Column {
@@ -277,81 +574,109 @@ fun SettingsScreen(
                         value = settings.playbackSpeed,
                         onValueChange = { v -> onUpdateSettings { it.copy(playbackSpeed = (v * 20).toInt() / 20f) } },
                         valueRange = 0.5f..2.0f,
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = colors.accent)
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = colors.accent,
+                            inactiveTrackColor = colors.surfaceSubtle
+                        )
                     )
                 }
                 SettingsToggleRow(
                     title = "Volume Normalization",
-                    subtitle = "Apply ReplayGain tags & loudness enhancer",
+                    subtitle = "ReplayGain & loudness enhancer",
                     checked = settings.volumeNormalization,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(volumeNormalization = v) } }
                 )
                 SettingsToggleRow(
-                    title = "Resume Last Queue on Launch",
-                    subtitle = "Restore playback position after app restart",
+                    title = "Resume Last Queue",
+                    subtitle = "Restore playback position on launch",
                     checked = settings.resumeLastOnLaunch,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(resumeLastOnLaunch = v) } }
                 )
                 SettingsToggleRow(
-                    title = "Pause on Headphone Disconnect",
-                    subtitle = "Stop audio when wired or Bluetooth disconnects",
+                    title = "Pause on Disconnect",
+                    subtitle = "Stop audio when headphones unplug",
                     checked = settings.pauseOnDisconnect,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(pauseOnDisconnect = v) } }
                 )
                 SettingsToggleRow(
-                    title = "Auto-skip Corrupted Files",
-                    subtitle = "Advance cleanly if a file is missing or unreadable",
+                    title = "Auto-skip Corrupted",
+                    subtitle = "Skip missing or unreadable files cleanly",
                     checked = settings.skipCorruptedTracks,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(skipCorruptedTracks = v) } }
                 )
             }
         }
 
-        // Library & Scanner
+        // Library & Backup
         item {
-            SettingsSection("LIBRARY & SCANNER") {
+            SettingsSection("LIBRARY & BACKUP") {
                 SettingsActionRow(
                     icon = Icons.Rounded.Refresh,
                     title = if (isScanning) "Scanning local storage…" else "Rescan Music Library",
-                    subtitle = scanStatus ?: "Detect MP3, FLAC, WAV, AAC, OGG, Opus & M4A files",
+                    subtitle = scanStatus ?: "MP3, FLAC, WAV, AAC, OGG, Opus & M4A",
                     onClick = onRescan
                 )
                 SettingsToggleRow(
                     title = "Auto-scan on Launch",
-                    subtitle = "Refresh MediaStore index when opening Aural",
+                    subtitle = "Refresh MediaStore when opening Aural",
                     checked = settings.autoScanOnStart,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(autoScanOnStart = v) } }
                 )
                 Column {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Minimum Track Duration", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        Text("Min Track Duration", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Text("${settings.minDurationSeconds}s", style = MaterialTheme.typography.labelMedium, color = colors.accent)
                     }
                     Slider(
                         value = settings.minDurationSeconds.toFloat(),
                         onValueChange = { v -> onUpdateSettings { it.copy(minDurationSeconds = v.toInt()) } },
                         valueRange = 0f..60f,
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = colors.accent)
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = colors.accent,
+                            inactiveTrackColor = colors.surfaceSubtle
+                        )
                     )
                 }
                 SettingsActionRow(
                     icon = Icons.Rounded.FileCopy,
-                    title = "Duplicate File Detection",
-                    subtitle = if (isDetectingDuplicates) "Scanning checksums…" else "Find exact & matching tracks (${duplicates.size} groups)",
+                    title = "Duplicate Detection",
+                    subtitle = if (isDetectingDuplicates) "Scanning checksums…" else "${duplicates.size} group(s) found",
                     onClick = { onDetectDuplicates(); showDuplicatesDialog = true }
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.History,
                     title = "Playback History (${history.size})",
-                    subtitle = "View recent listening timestamps",
+                    subtitle = "View recently played tracks",
                     onClick = { showHistoryDialog = true }
                 )
                 SettingsActionRow(
                     icon = Icons.Rounded.DeleteSweep,
-                    title = "Clear Playback History",
-                    subtitle = "Remove recent history log without deleting files",
+                    title = "Clear History",
+                    subtitle = "Clears history log only, never deletes files",
                     onClick = onClearHistory
                 )
+                HorizontalDivider(color = colors.divider)
+                SettingsActionRow(
+                    icon = Icons.Rounded.Backup,
+                    title = "Export Backup (JSON)",
+                    subtitle = "Save playlists, favorites, lyrics & settings",
+                    onClick = onExportBackup
+                )
+                SettingsActionRow(
+                    icon = Icons.Rounded.Restore,
+                    title = "Restore Backup (JSON)",
+                    subtitle = "Import a saved Aural backup",
+                    onClick = onImportBackup
+                )
+                SettingsActionRow(
+                    icon = Icons.Rounded.FileDownload,
+                    title = "Import M3U Playlist",
+                    subtitle = "Match local songs from .m3u / .m3u8 files",
+                    onClick = onImportM3u
+                )
+
                 if (hiddenFolders.isNotEmpty()) {
                     HorizontalDivider(color = colors.divider)
                     Text("HIDDEN FOLDERS (${hiddenFolders.size})", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
@@ -363,10 +688,10 @@ fun SettingsScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Rounded.FolderOff, null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.FolderOff, null, tint = colors.textTertiary, modifier = Modifier.size(20.dp))
                                 Text(folder.name, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             IconButton(onClick = { onIncludeFolder(folder) }) {
@@ -378,106 +703,210 @@ fun SettingsScreen(
             }
         }
 
-        // Library Statistics
+        // About Developer Card
         item {
-            SettingsSection("STATISTICS") {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatCell("SONGS", "${stats.totalSongs}")
-                    StatCell("ALBUMS", "${stats.totalAlbums}")
-                    StatCell("ARTISTS", "${stats.totalArtists}")
-                    StatCell("PLAYLISTS", "${stats.totalPlaylists}")
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatCell("GENRES", "${stats.totalGenres}")
-                    StatCell("DURATION", Formatters.formatTotalDurationHuman(stats.totalDurationMs))
-                    StatCell("PLAYS", "${stats.totalPlays}")
-                    StatCell("STORAGE", Formatters.formatFileSize(stats.totalSizeBytes))
-                }
-                if (stats.formatBreakdown.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("AUDIO FORMATS", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
-                    val maxCount = stats.formatBreakdown.maxOf { it.second }.coerceAtLeast(1)
-                    stats.formatBreakdown.take(6).forEach { (fmt, count) ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(fmt, style = MaterialTheme.typography.labelMedium, color = colors.textPrimary)
-                                Text("$count", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.divider)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(count.toFloat() / maxCount.toFloat())
-                                        .fillMaxHeight()
-                                        .clip(CircleShape)
-                                        .background(colors.accent)
-                                )
-                            }
-                        }
+            SettingsSection("ABOUT") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = AuralIcons.AuralWaveMark,
+                            contentDescription = "Aural",
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Aural v$appVersionDisplay",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "Minimal local music player · No ads or tracking",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
                     }
                 }
-            }
-        }
 
-        // Backup & M3U
-        item {
-            SettingsSection("BACKUP & PLAYLISTS") {
-                SettingsActionRow(
-                    icon = Icons.Rounded.Backup,
-                    title = "Export Backup (JSON)",
-                    subtitle = "Save playlists, favorites, stats, lyrics, edits & settings",
-                    onClick = onExportBackup
-                )
-                SettingsActionRow(
-                    icon = Icons.Rounded.Restore,
-                    title = "Restore Backup (JSON)",
-                    subtitle = "Restore previously exported Aural backup",
-                    onClick = onImportBackup
-                )
-                SettingsActionRow(
-                    icon = Icons.Rounded.FileDownload,
-                    title = "Import M3U / M3U8 Playlist",
-                    subtitle = "Matches local tracks by file path or filename",
-                    onClick = onImportM3u
-                )
-            }
-        }
+                HorizontalDivider(color = colors.divider)
 
-        // Privacy & About
-        item {
-            SettingsSection("PRIVACY & ABOUT") {
                 SettingsActionRow(
-                    icon = Icons.Rounded.Lock,
-                    title = "Zero Internet Permission",
-                    subtitle = "No account, no analytics, no telemetry. 100% offline-first.",
-                    onClick = {}
+                    icon = AuralIcons.GitHubMark,
+                    title = "Developer · ${AuralLinks.DEV_HANDLE}",
+                    subtitle = "Tap to open GitHub repository",
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = null,
+                            tint = colors.textTertiary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    onClick = { onOpenUrl(AuralLinks.GITHUB_REPO_URL) }
                 )
+
                 SettingsActionRow(
-                    icon = Icons.Rounded.AutoGraph,
-                    title = "Audio Decoder Diagnostics",
-                    subtitle = "Inspect device hardware codec support (MP3/FLAC/WAV/AAC/OGG/Opus)",
-                    onClick = { showDecodersDialog = true }
+                    icon = AuralIcons.InstagramMark,
+                    title = "Instagram · ${AuralLinks.DEV_HANDLE}",
+                    subtitle = "Follow for updates & new builds",
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = null,
+                            tint = colors.textTertiary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    onClick = { onOpenUrl(AuralLinks.INSTAGRAM_URL) }
                 )
-                SettingsActionRow(
-                    icon = Icons.Rounded.Info,
-                    title = "About Aural v2.2.0",
-                    subtitle = "Changelog, developer info & build details",
-                    onClick = { showInfoDialog = true }
-                )
+
                 SettingsActionRow(
                     icon = Icons.Rounded.CheckCircle,
                     title = "Open-Source Licenses",
-                    subtitle = "AndroidX, Compose, Media3, Inter Font, Room, Coil, JAudioTagger",
+                    subtitle = "Compose, Media3, Room, Coil, Inter, JAudioTagger",
                     onClick = { showLicensesDialog = true }
                 )
             }
         }
+    }
+
+    // Update Check Dialog
+    if (isCheckingUpdate || updateResult != null) {
+        AlertDialog(
+            onDismissRequest = onDismissUpdateDialog,
+            containerColor = colors.surfaceCard,
+            title = {
+                Text(
+                    text = when {
+                        isCheckingUpdate -> "Checking for Updates"
+                        updateResult is UpdateCheckResult.UpdateAvailable -> "Update Available"
+                        updateResult is UpdateCheckResult.UpToDate -> "Up to Date"
+                        else -> "Update Check Failed"
+                    },
+                    color = colors.textPrimary
+                )
+            },
+            text = {
+                when {
+                    isCheckingUpdate -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    ) {
+                        CircularProgressIndicator(color = colors.accent, modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                        Text("Fetching latest release from GitHub…", color = colors.textSecondary)
+                    }
+                    updateResult is UpdateCheckResult.UpdateAvailable -> Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "v${updateResult.latestVersion} is available (installed: v${updateResult.currentVersion})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.accent
+                        )
+                        if (updateResult.notes.isNotBlank()) {
+                            LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+                                item {
+                                    Text(
+                                        text = updateResult.notes,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    updateResult is UpdateCheckResult.UpToDate -> Text(
+                        text = "You're running the latest version of Aural (v${updateResult.currentVersion}).",
+                        color = colors.textSecondary
+                    )
+                    updateResult is UpdateCheckResult.Error -> Text(
+                        text = updateResult.message,
+                        color = colors.textSecondary
+                    )
+                    else -> Unit
+                }
+            },
+            dismissButton = {
+                if (updateResult is UpdateCheckResult.UpdateAvailable || updateResult is UpdateCheckResult.Error) {
+                    TextButton(onClick = onDismissUpdateDialog) {
+                        Text("Close", color = colors.textSecondary)
+                    }
+                }
+            },
+            confirmButton = {
+                when (updateResult) {
+                    is UpdateCheckResult.UpdateAvailable -> Button(
+                        onClick = {
+                            onOpenUrl(updateResult.downloadUrl)
+                            onDismissUpdateDialog()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White)
+                    ) { Text("Download") }
+                    is UpdateCheckResult.Error -> Button(
+                        onClick = {
+                            onOpenUrl(updateResult.releaseUrl)
+                            onDismissUpdateDialog()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White)
+                    ) { Text("Open Releases") }
+                    else -> TextButton(onClick = onDismissUpdateDialog) {
+                        Text("OK", color = colors.accent)
+                    }
+                }
+            }
+        )
+    }
+
+    if (showEditProfileDialog) {
+        var name by remember { mutableStateOf(settings.profileName) }
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            containerColor = colors.surfaceCard,
+            title = { Text("Edit Profile", color = colors.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(32) },
+                        label = { Text("Display name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    GlassPill(
+                        label = "Pick Avatar Photo",
+                        onClick = {
+                            avatarPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = name.isNotBlank(),
+                    onClick = { onUpdateProfileName(name.trim()); showEditProfileDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = Color.White)
+                ) { Text("Save") }
+            }
+        )
     }
 
     if (showDuplicatesDialog) {
@@ -493,7 +922,7 @@ fun SettingsScreen(
                 } else if (duplicates.isEmpty()) {
                     Text("No duplicate audio files detected.", color = colors.textSecondary)
                 } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(duplicates, key = { it.key }) { group ->
                             GlassCard(shape = RoundedCornerShape(14.dp), padding = PaddingValues(10.dp)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -537,6 +966,7 @@ fun SettingsScreen(
                                     Text(entry.song.title, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(entry.song.artist, style = MaterialTheme.typography.labelSmall, color = colors.textTertiary, maxLines = 1)
                                 }
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     Formatters.formatRelativeTime(entry.playedAtMs),
                                     style = MaterialTheme.typography.labelSmall,
@@ -549,64 +979,6 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showHistoryDialog = false }) { Text("Close", color = colors.accent) }
-            }
-        )
-    }
-
-    if (showDecodersDialog) {
-        val decoders = remember { Formatters.listSupportedAudioDecoders() }
-        AlertDialog(
-            onDismissRequest = { showDecodersDialog = false },
-            containerColor = colors.surfaceCard,
-            title = { Text("Audio Decoders", color = colors.textPrimary) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    decoders.forEach { dec ->
-                        Column {
-                            Text(
-                                "${if (dec.supported) "●" else "○"} ${dec.label} (${dec.mimeType})",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (dec.supported) colors.textPrimary else colors.textTertiary
-                            )
-                            Text(dec.decoderName, style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDecodersDialog = false }) { Text("Close", color = colors.accent) }
-            }
-        )
-    }
-
-    if (showInfoDialog) {
-        AlertDialog(
-            onDismissRequest = { showInfoDialog = false },
-            containerColor = colors.surfaceCard,
-            title = { Text("Aural v2.2.0", color = colors.textPrimary) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Offline-first Android music player with crisp solid iOS-inspired UI, bold Inter v4 SF Pro Display-style typography, and true Pure AMOLED #000000 mode.",
-                        color = colors.textSecondary
-                    )
-                    Text("DEVELOPER", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text("rachitsharma029 · GitHub Release v2.2.0", color = colors.textPrimary)
-                    Text("CHANGELOG v2.2.0", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-                    Text(
-                        "• Direct AudioFocus management so OEM focus failures never lock playback at 0:00\n" +
-                            "• Automatic ExoPlayer → MediaStore → file:// → native MediaPlayer fallback engine\n" +
-                            "• 3.5s stall watchdog + explicit CBR extractors + faster local buffering\n" +
-                            "• Stopped unconditional Visualizer attachment during playback startup\n" +
-                            "• Moved error Snackbar above Now Playing + added live status pill & Retry button\n" +
-                            "• Solid opaque Light / Dark / Pure AMOLED UI & bold Inter v4 typography",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showInfoDialog = false }) { Text("Close", color = colors.accent) }
             }
         )
     }
@@ -628,7 +1000,11 @@ fun SettingsScreen(
                     )
                     items(libs) { (name, lic) ->
                         Column {
-                            Text(name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
+                            Text(
+                                name,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.textPrimary
+                            )
                             Text(lic, style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
                         }
                     }
@@ -651,7 +1027,12 @@ private fun SettingsSection(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.labelSmall, color = colors.accent, modifier = Modifier.padding(start = 6.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.accent,
+            modifier = Modifier.padding(start = 6.dp)
+        )
         GlassCard(shape = RoundedCornerShape(24.dp), padding = PaddingValues(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
@@ -673,12 +1054,17 @@ private fun SettingsToggleRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = colors.accent)
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = colors.accent,
+                uncheckedThumbColor = colors.textTertiary,
+                uncheckedTrackColor = colors.surfaceSubtle
+            )
         )
     }
 }
@@ -688,6 +1074,7 @@ private fun SettingsActionRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val colors = LocalAuralColors.current
@@ -695,16 +1082,25 @@ private fun SettingsActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .auralAnimatedClick(pressedScale = 0.97f, onClick = onClick)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(21.dp))
         }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
     }
 }
 
@@ -712,7 +1108,11 @@ private fun SettingsActionRow(
 private fun StatCell(label: String, value: String) {
     val colors = LocalAuralColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = colors.textPrimary
+        )
         Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
     }
 }

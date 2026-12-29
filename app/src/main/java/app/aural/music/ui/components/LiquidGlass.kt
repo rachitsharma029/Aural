@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -61,9 +62,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -122,7 +124,54 @@ fun AmbientArtworkBackground(
 }
 
 /**
- * Solid, crisp rounded Apple Music / iOS card — zero translucency or blur.
+ * GPU-accelerated 120Hz-friendly spring press bounce modifier.
+ */
+@Composable
+fun Modifier.auralPressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.96f
+): Modifier {
+    val colors = LocalAuralColors.current
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && colors.animationsEnabled) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "pressScale"
+    )
+    return this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/**
+ * Drop-in animated click modifier with spring bounce, subtle accent ripple, and haptic tick.
+ */
+fun Modifier.auralAnimatedClick(
+    pressedScale: Float = 0.96f,
+    role: Role? = Role.Button,
+    onClick: () -> Unit
+): Modifier = composed {
+    val colors = LocalAuralColors.current
+    val haptic = rememberAuralHaptic()
+    val interactionSource = remember { MutableInteractionSource() }
+    this
+        .auralPressScale(interactionSource, pressedScale)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = ripple(color = colors.accent.copy(alpha = 0.22f)),
+            role = role
+        ) {
+            haptic()
+            onClick()
+        }
+}
+
+/**
+ * Clean solid minimal rounded card with 120Hz spring press bounce and subtle ripple.
  */
 @Composable
 fun GlassCard(
@@ -136,18 +185,12 @@ fun GlassCard(
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
-        label = "cardScale"
-    )
     val bgColor = if (tinted) colors.accentSoft else colors.surfaceCard
     val borderColor = if (tinted) colors.accent.copy(alpha = 0.45f) else colors.borderSubtle
 
     Box(
         modifier = modifier
-            .scale(scale)
+            .then(if (onClick != null) Modifier.auralPressScale(interactionSource, 0.97f) else Modifier)
             .then(
                 if (!colors.isDark) {
                     Modifier.shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.05f))
@@ -160,7 +203,7 @@ fun GlassCard(
                 if (onClick != null) {
                     Modifier.clickable(
                         interactionSource = interactionSource,
-                        indication = null,
+                        indication = ripple(color = colors.accent.copy(alpha = 0.20f)),
                         role = Role.Button
                     ) {
                         haptic()
@@ -188,22 +231,16 @@ fun GlassIconButton(
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
-        label = "iconBtnScale"
-    )
     Box(
         modifier = modifier
             .size(size)
-            .scale(scale)
+            .auralPressScale(interactionSource, 0.88f)
             .clip(CircleShape)
             .background(if (filled) fillColor else colors.surfaceSubtle, CircleShape)
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(color = if (filled) Color.White.copy(alpha = 0.30f) else colors.accent.copy(alpha = 0.24f)),
                 role = Role.Button
             ) {
                 haptic()
@@ -221,7 +258,7 @@ fun GlassIconButton(
 }
 
 /**
- * Bold solid morphing Play/Pause control (Circle <-> Squircle).
+ * Bold solid morphing Play/Pause control (Circle <-> Squircle) with 120Hz spring bounce.
  */
 @Composable
 fun ExpressivePlayButton(
@@ -234,28 +271,22 @@ fun ExpressivePlayButton(
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && colors.animationsEnabled) 0.91f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
-        label = "playScale"
-    )
     val corner by animateDpAsState(
         targetValue = if (isPlaying) size * 0.30f else size / 2f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
         label = "playMorph"
     )
     val shape = RoundedCornerShape(corner)
     Box(
         modifier = modifier
             .size(size)
-            .scale(scale)
+            .auralPressScale(interactionSource, 0.90f)
             .clip(shape)
             .background(colors.accent, shape)
             .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(color = Color.White.copy(alpha = 0.28f)),
                 role = Role.Button
             ) {
                 haptic()
@@ -282,6 +313,7 @@ fun GlassPill(
 ) {
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
+    val interactionSource = remember { MutableInteractionSource() }
     val bgColor by animateColorAsState(
         targetValue = if (selected) colors.accent else colors.surfaceSubtle,
         animationSpec = tween(if (colors.animationsEnabled) 180 else 0),
@@ -294,9 +326,14 @@ fun GlassPill(
     )
     Row(
         modifier = modifier
+            .auralPressScale(interactionSource, 0.92f)
             .clip(CircleShape)
             .background(bgColor, CircleShape)
-            .clickable(role = Role.Tab) {
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = if (selected) Color.White.copy(alpha = 0.26f) else colors.accent.copy(alpha = 0.22f)),
+                role = Role.Tab
+            ) {
                 haptic()
                 onClick()
             }
@@ -454,9 +491,9 @@ fun ArtworkThumbnail(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Rounded.MusicNote,
+            imageVector = AuralIcons.AuralWaveMark,
             contentDescription = null,
-            tint = colors.textTertiary,
+            tint = colors.accent.copy(alpha = 0.72f),
             modifier = Modifier.size(iconSize)
         )
         if (!artworkUri.isNullOrBlank()) {
@@ -484,10 +521,12 @@ fun SongRow(
 ) {
     val colors = LocalAuralColors.current
     val haptic = rememberAuralHaptic()
+    val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .auralPressScale(interactionSource, 0.975f)
             .clip(shape)
             .background(
                 when {
@@ -500,6 +539,8 @@ fun SongRow(
                 if (isCurrent) Modifier.border(0.9.dp, colors.accent.copy(alpha = 0.5f), shape) else Modifier
             )
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = colors.accent.copy(alpha = 0.16f)),
                 onClick = {
                     haptic()
                     onClick()
@@ -678,7 +719,6 @@ enum class MainNavTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
     LIBRARY("Library", Icons.Rounded.LibraryMusic),
     SEARCH("Search", Icons.Rounded.Search),
-    PROFILE("Profile", Icons.Rounded.Person),
     SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
@@ -850,14 +890,16 @@ fun FloatingBottomNav(
                         animationSpec = tween(if (colors.animationsEnabled) 180 else 0),
                         label = "tabTint"
                     )
+                    val tabInteraction = remember { MutableInteractionSource() }
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .auralPressScale(tabInteraction, 0.90f)
                             .clip(RoundedCornerShape(25.dp))
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
+                                interactionSource = tabInteraction,
+                                indication = ripple(color = colors.accent.copy(alpha = 0.20f)),
                                 role = Role.Tab
                             ) {
                                 haptic()
@@ -870,9 +912,9 @@ fun FloatingBottomNav(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = tint,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(23.dp)
                         )
-                        Spacer(Modifier.height(1.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall.copy(

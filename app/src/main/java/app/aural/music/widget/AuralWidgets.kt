@@ -61,7 +61,7 @@ object AuralWidgetActions {
             .apply()
 
         scope.launch {
-            val bitmap = ArtworkUtils.loadRoundedBitmapForWidget(context, artworkUri, sizePx = 224, cornerRadiusPx = 36f)
+            val bitmap = ArtworkUtils.loadRoundedBitmapForWidget(context, artworkUri, sizePx = 384, cornerRadiusPx = 56f)
             val (recents, favs) = loadQuickLists(context)
             updateAllWidgets(context, title, artist, isPlaying, isFavorite, bitmap, recents, favs)
         }
@@ -75,7 +75,7 @@ object AuralWidgetActions {
         val isFav = prefs.getBoolean(KEY_FAV, false)
         val artUri = prefs.getString(KEY_ART_URI, null)?.takeIf { it.isNotBlank() }
         scope.launch {
-            val bitmap = ArtworkUtils.loadRoundedBitmapForWidget(context, artUri, sizePx = 224, cornerRadiusPx = 36f)
+            val bitmap = ArtworkUtils.loadRoundedBitmapForWidget(context, artUri, sizePx = 384, cornerRadiusPx = 56f)
             val (recents, favs) = loadQuickLists(context)
             updateAllWidgets(context, title, artist, isPlaying, isFav, bitmap, recents, favs)
         }
