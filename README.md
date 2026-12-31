@@ -22,6 +22,21 @@
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/home.jpg" width="21%" alt="Aural Home Screen" />&nbsp;&nbsp;
+  <img src="assets/screenshots/library.jpg" width="21%" alt="Aural Library Screen" />&nbsp;&nbsp;
+  <img src="assets/screenshots/search.jpg" width="21%" alt="Aural Search Screen" />&nbsp;&nbsp;
+  <img src="assets/screenshots/settings.jpg" width="21%" alt="Aural Settings Screen" />
+</p>
+
+<p align="center">
+  <sub><strong>Home</strong> &nbsp;·&nbsp; <strong>Library</strong> &nbsp;·&nbsp; <strong>Search</strong> &nbsp;·&nbsp; <strong>Settings</strong></sub>
+</p>
+
+---
+
 ## Key Features
 
 ### Design & Customization

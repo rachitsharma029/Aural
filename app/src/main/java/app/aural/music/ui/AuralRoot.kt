@@ -23,11 +23,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.coroutines.cancellation.CancellationException
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,10 +37,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -461,7 +464,7 @@ fun AuralRoot(
                 }
             }
 
-            // Dark theme-matched Snackbar (never harsh default white)
+            // Theme-matched borderless floating toast pill
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
@@ -475,14 +478,37 @@ fun AuralRoot(
             ) { data ->
                 val colors = LocalAuralColors.current
                 val shape = RoundedCornerShape(16.dp)
-                Snackbar(
-                    snackbarData = data,
+                Surface(
                     shape = shape,
-                    containerColor = colors.surfaceElevated,
+                    color = if (colors.isDark) colors.surfaceSubtle else colors.surfaceElevated,
                     contentColor = colors.textPrimary,
-                    actionColor = colors.accent,
-                    modifier = Modifier.border(0.9.dp, colors.borderSubtle, shape)
-                )
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = data.visuals.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        data.visuals.actionLabel?.let { actionLabel ->
+                            TextButton(
+                                onClick = { data.performAction() },
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.accent),
+                                modifier = Modifier.padding(start = 8.dp)
+                            ) {
+                                Text(text = actionLabel)
+                            }
+                        }
+                    }
+                }
             }
         }
 

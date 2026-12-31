@@ -9,7 +9,7 @@ on:
       tag:
         description: "Existing release tag to attach APK to"
         required: true
-        default: "v1.0.1"
+        default: "v1.0.0"
 
 permissions:
   contents: write
