@@ -15,6 +15,19 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/rachitsharma029/Aural/releases/latest"><img src="https://img.shields.io/badge/Version-v1.0.0-FF1F3D?style=flat-square" alt="Version v1.0.0" /></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024--35)-22C55E?style=flat-square" alt="Android 7.0+ (API 24-35)" />
+  <br />
+  <img src="https://img.shields.io/badge/Refresh%20Rate-120Hz%20Ready-007BFF?style=flat-square" alt="120Hz Ready" />
+  <img src="https://img.shields.io/badge/App%20Icons-7%20HD%20Colors-8B5CF6?style=flat-square" alt="7 HD App Icon Colors" />
+  <br />
+  <img src="https://img.shields.io/badge/Fonts-6%20Offline%20%2B%20System-F97316?style=flat-square" alt="6 Offline Fonts + System" />
+  <img src="https://img.shields.io/badge/Privacy-No%20Ads%20%26%20Tracking-0A0A0C?style=flat-square" alt="No Ads & Tracking" />
+  <br />
+  <a href="https://buymeachai.ezee.li/rachitsharma029"><img src="https://img.shields.io/badge/Support-Buy%20Me%20A%20Chai-FFDD00?style=flat-square&labelColor=555555" alt="Support - Buy Me A Chai" /></a>
+</p>
+
+<p align="center">
   <a href="https://buymeachai.ezee.li/rachitsharma029">
     <img src="https://buymeachai.ezee.li/assets/images/buymeachai-button.png" alt="Buy Me A Chai" height="48" />
   </a>
