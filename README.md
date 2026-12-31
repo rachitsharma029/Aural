@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="assets/aural_icon.png" width="112" height="112" alt="Aural Icon" />
+  <img src="assets/aural_icon.png" width="116" height="116" alt="Aural Icon" />
 </p>
 
 <h1 align="center">Aural v1.0.0</h1>
 
 <p align="center">
-  A minimal, 120Hz local-first Android music player in crisp <strong>Pure Black &amp; Crimson Red</strong> — selectable app icon colors, custom accents, HD vector icons, smooth spring animations, and zero clutter.
+  A minimal, 120Hz local Android music player crafted in <strong>Pure AMOLED Black &amp; Crimson Red</strong> — featuring 7 HD app icon colors, 7 offline UI fonts, smooth spring animations, audio effects, synced lyrics, and aligned OLED widgets.
 </p>
 
 <p align="center">
   <a href="https://github.com/rachitsharma029/Aural/releases/latest"><strong>Download Latest APK</strong></a> ·
-  <a href="https://github.com/rachitsharma029/Aural"><strong>GitHub</strong></a> ·
+  <a href="https://github.com/rachitsharma029/Aural/issues"><strong>Report Issue</strong></a> ·
   <a href="https://instagram.com/rachitsharma029"><strong>Instagram</strong></a>
 </p>
 
@@ -22,48 +22,76 @@
 
 ---
 
-## Highlights
+## Key Features
 
-- **Minimal Red & Black Default UI**: Pure AMOLED `#000000` black with vivid `#FF1F3D` crimson accents by default — switch anytime between **Red, Amber, Violet, Azure, Cyan, Emerald, Rose, Artwork Dynamic, or Material You** plus Dark, Light, and System themes.
-- **7 HD App Icon Colors**: Matte **Black** (with crimson red bars) by default — switch anytime in **Settings → Appearance → App Icon Color** (**Black, Red, Amber, Violet, Azure, Cyan, Emerald** — adaptive + Android 13+ monochrome).
-- **120Hz High Refresh & Fluid Motion**: Requests the highest display refresh rate (90Hz / 120Hz / 144Hz), GPU-accelerated spring press animations on every option, smooth directional transitions, and gesture-driven predictive back animation.
-- **Focused 4-Tab Layout**: **Home, Library, Search, and Settings** — profile identity and compact listening stats sit right inside Settings with zero duplicated clutter.
-- **Complete Local Library**: Fast `MediaStore` scanner for **MP3, FLAC, WAV, AAC, OGG, Opus, and M4A** with Albums, Artists, Genres, Folders, Favorites, and Playlists.
-- **Now Playing & AudioFX**: Synced LRC / embedded / manual lyrics editor, live FFT & waveform/spectrum/dot-matrix visualizer, queue controls, gapless playback, crossfade, playback speed (0.5×–2.0×), 5/10-band Equalizer, Bass Boost, Treble, Virtualizer, and Volume Normalization.
-- **In-App Check for Update**: Check GitHub Releases directly from **Settings → Check for Update** and install updates cleanly right over your existing app without uninstalling.
-- **System Integration & Tools**: Android Auto browse tree, 5 pure-black home screen widgets, metadata & artwork editor, duplicate file detection, hidden folders, JSON backup/restore, M3U import/export, share & ringtone support.
+### Design & Customization
+- **Pure Black & Red Default Theme**: True AMOLED `#000000` black with vivid `#FF1F3D` crimson accents by default — switch between **AMOLED, Dark, Light, and System** themes.
+- **Custom Accent Colors**: Choose **Red, Amber, Violet, Azure, Cyan, Emerald, Rose, Artwork Color (dynamic), or Material You**.
+- **7 HD App Icon Colors**: Matte **Black** (crimson pulse bars) by default — switch anytime inside **Settings → Appearance → App Icon Color** (**Black, Red, Amber, Violet, Azure, Cyan, Emerald**) with Android 13+ monochrome support.
+- **7 Bundled Offline Fonts**: Live-preview and apply fonts across the entire app inside **Settings → Appearance → App Font** (**Inter, Outfit, Space Grotesk, Plus Jakarta Sans, Sora, JetBrains Mono, System**).
+- **120Hz High Refresh & Fluid Motion**: Requests the highest supported display refresh rate (90Hz / 120Hz / 144Hz), GPU-accelerated spring press animations on every control, smooth directional transitions, and gesture-driven predictive back on Now Playing.
+- **Focused 4-Tab Layout**: Clean **Home, Library, Search, and Settings** navigation with local profile & compact listening stats merged directly inside Settings and dark theme-matched snackbars.
 
-## Download & Support
+### Audio & Playback
+- **Broad Format Support**: Local `MediaStore` scanner for **MP3, FLAC, WAV, AAC, OGG, Opus, and M4A**.
+- **Media3 ExoPlayer + Fallback Engine**: Reliable gapless playback, crossfade (0–12s), playback speed (0.5×–2.0×), audio focus handling, auto-pause on headphone disconnect, and auto-skip for unreadable tracks.
+- **Equalizer & AudioFX**: 5-band / 10-band EQ with built-in and custom presets, Bass Boost, Treble control, Spatial Virtualizer, and ReplayGain / LoudnessEnhancer normalization.
+- **Now Playing Experience**: Full-screen controls, swipeable **Artwork / Lyrics / Visuals / Queue** panels, synced LRC & embedded/manual lyrics editor, live FFT / harmonic **Spectrum / Waveform / Dot Matrix** visualizer, sleep timer, and full queue management.
 
-Grab the latest APK from [GitHub Releases](https://github.com/rachitsharma029/Aural/releases/latest).
+### Home Screen Widgets & Tools
+- **5 Aligned Pure-Black Widgets** (with Android 12+ live previews):
+  - **Compact (2×2)** · **Player (4×2)** · **Immersive (4×4)** · **Recently Played (4×2)** · **Favorites (4×2)**
+- **Library & Power Tools**: Albums, Artists, Genres, Folders, Favorites, custom Playlists, multi-selection, duplicate file detection, hidden folders, playback history, metadata & artwork editor, JSON backup/restore, M3U/M3U8 import & export, share audio, set as ringtone, and **Android Auto** browse tree.
+- **In-App Update Checker**: Check GitHub Releases directly from **Settings → Support & Updates → Check for Update** and download new official signed APK releases seamlessly over your existing install.
 
-If you enjoy Aural, consider supporting development:
+---
+
+## Download & Install
+
+Grab the latest official signed APK from [**GitHub Releases**](https://github.com/rachitsharma029/Aural/releases/latest) (`Aural-v1.0.0.apk`, package `app.aural.music`).
+
+- **Package:** `app.aural.music`
+- **Minimum Android:** Android 7.0 (API 24) · **Target:** Android 15 (API 35)
+- **Signed APK:** Built and signed automatically via GitHub Actions with SHA-256 checksum verification attached to every release.
+
+## Support Development
+
+If you enjoy using Aural and want to support ongoing updates:
 
 [![Buy Me A Chai](https://buymeachai.ezee.li/assets/images/buymeachai-button.png)](https://buymeachai.ezee.li/rachitsharma029)
 
 ## Developer
 
-- **Developer:** [@rachitsharma029](https://github.com/rachitsharma029/Aural)
+- **GitHub:** [@rachitsharma029](https://github.com/rachitsharma029/Aural)
 - **Instagram:** [@rachitsharma029](https://instagram.com/rachitsharma029)
 
 ## Permissions
 
-- `READ_MEDIA_AUDIO` (Android 13+) / `READ_EXTERNAL_STORAGE` (Android 7–12): Scan and play local music files.
-- `POST_NOTIFICATIONS` (Android 13+): Show lock-screen playback controls.
-- `INTERNET`: Used **only** when you manually tap **Check for Update** (no accounts, no ads, no analytics, no telemetry).
-- `RECORD_AUDIO` *(optional)*: Live FFT visualizer capture.
-- `WRITE_SETTINGS` *(optional)*: Set a song as your ringtone.
+| Permission | Purpose |
+|---|---|
+| `READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE` | Scan and play audio files stored on your device |
+| `POST_NOTIFICATIONS` | Show playback controls in the notification shade & lock screen |
+| `INTERNET` | Used **only** when you manually tap **Check for Update** (no accounts, no ads, no analytics) |
+| `RECORD_AUDIO` *(optional)* | Real-time FFT capture for the audio visualizer |
+| `WRITE_SETTINGS` *(optional)* | Set a song as your device ringtone |
 
-## Building
+## Tech Stack
+
+- **Kotlin**, **Jetpack Compose**, **Material 3**
+- **AndroidX Media3** (ExoPlayer & MediaLibraryService)
+- **Room**, **DataStore Preferences**, **Coil**, **Palette**, **JAudioTagger**
+- **SIL OFL Fonts:** Inter, Outfit, Space Grotesk, Plus Jakarta Sans, Sora, JetBrains Mono
+
+## Building from Source
 
 Requires JDK 17+ and Android SDK 35.
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew testDebugUnitTest lintDebug
 ./gradlew assembleRelease
 ```
 
-Release APK output is generated under `app/build/outputs/apk/release/`.
+Release APK output: `app/build/outputs/apk/release/app-release.apk`.
 
 ## License
 

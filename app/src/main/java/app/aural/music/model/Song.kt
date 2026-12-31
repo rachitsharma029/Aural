@@ -212,6 +212,17 @@ enum class AppIconStyle(
 }
 
 @Serializable
+enum class AppFontPreset(val label: String, val subtitle: String) {
+    INTER("Inter", "Balanced bold sans"),
+    OUTFIT("Outfit", "Smooth geometric"),
+    SPACE_GROTESK("Grotesk", "Sharp tech style"),
+    PLUS_JAKARTA("Jakarta", "Modern rounded"),
+    SORA("Sora", "Sleek futuristic"),
+    JETBRAINS_MONO("Mono", "Crisp monospace"),
+    SYSTEM("System", "Device default")
+}
+
+@Serializable
 enum class BlurIntensity(val label: String, val radiusDp: Float, val glassAlpha: Float) {
     LOW("Low", 10f, 0.14f),
     MEDIUM("Medium", 22f, 0.20f),
@@ -282,6 +293,7 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.AMOLED,
     val accentPreset: AccentPreset = AccentPreset.RED,
     val appIconStyle: AppIconStyle = AppIconStyle.BLACK,
+    val fontPreset: AppFontPreset = AppFontPreset.INTER,
     val blurIntensity: BlurIntensity = BlurIntensity.LOW,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,

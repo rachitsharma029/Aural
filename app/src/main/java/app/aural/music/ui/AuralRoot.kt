@@ -202,6 +202,7 @@ fun AuralRoot(
     AuralTheme(
         themeMode = settings.themeMode,
         accentPreset = settings.accentPreset,
+        fontPreset = settings.fontPreset,
         dynamicPrimary = artworkColors.primary,
         dynamicSecondary = artworkColors.secondary,
         blurIntensity = settings.blurIntensity,

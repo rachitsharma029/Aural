@@ -13,6 +13,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -23,12 +24,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.aural.music.R
 import app.aural.music.model.AccentPreset
+import app.aural.music.model.AppFontPreset
 import app.aural.music.model.BlurIntensity
 import app.aural.music.model.ThemeMode
 
 /**
- * Bundled Inter v4 static typeface styled with Apple iOS SF Pro Display bold hierarchy
- * (SIL OFL 1.1 — completely offline across Android 7.0–16).
+ * Bundled SIL OFL offline static font families (API 24–36 compatible).
  */
 val AuralDisplayFont = FontFamily(
     Font(R.font.inter_medium, FontWeight.Normal),
@@ -37,6 +38,56 @@ val AuralDisplayFont = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold),
     Font(R.font.inter_extrabold, FontWeight.ExtraBold)
 )
+
+private val OutfitFont = FontFamily(
+    Font(R.font.outfit_medium, FontWeight.Normal),
+    Font(R.font.outfit_semibold, FontWeight.Medium),
+    Font(R.font.outfit_bold, FontWeight.SemiBold),
+    Font(R.font.outfit_bold, FontWeight.Bold),
+    Font(R.font.outfit_extrabold, FontWeight.ExtraBold)
+)
+
+private val SpaceGroteskFont = FontFamily(
+    Font(R.font.space_grotesk_medium, FontWeight.Normal),
+    Font(R.font.space_grotesk_semibold, FontWeight.Medium),
+    Font(R.font.space_grotesk_bold, FontWeight.SemiBold),
+    Font(R.font.space_grotesk_bold, FontWeight.Bold),
+    Font(R.font.space_grotesk_bold, FontWeight.ExtraBold)
+)
+
+private val PlusJakartaFont = FontFamily(
+    Font(R.font.plus_jakarta_medium, FontWeight.Normal),
+    Font(R.font.plus_jakarta_semibold, FontWeight.Medium),
+    Font(R.font.plus_jakarta_bold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_bold, FontWeight.Bold),
+    Font(R.font.plus_jakarta_extrabold, FontWeight.ExtraBold)
+)
+
+private val SoraFont = FontFamily(
+    Font(R.font.sora_medium, FontWeight.Normal),
+    Font(R.font.sora_semibold, FontWeight.Medium),
+    Font(R.font.sora_bold, FontWeight.SemiBold),
+    Font(R.font.sora_bold, FontWeight.Bold),
+    Font(R.font.sora_extrabold, FontWeight.ExtraBold)
+)
+
+private val JetBrainsMonoFont = FontFamily(
+    Font(R.font.jetbrains_mono_medium, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_semibold, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_bold, FontWeight.SemiBold),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+    Font(R.font.jetbrains_mono_bold, FontWeight.ExtraBold)
+)
+
+fun fontFamilyForPreset(preset: AppFontPreset): FontFamily = when (preset) {
+    AppFontPreset.INTER -> AuralDisplayFont
+    AppFontPreset.OUTFIT -> OutfitFont
+    AppFontPreset.SPACE_GROTESK -> SpaceGroteskFont
+    AppFontPreset.PLUS_JAKARTA -> PlusJakartaFont
+    AppFontPreset.SORA -> SoraFont
+    AppFontPreset.JETBRAINS_MONO -> JetBrainsMonoFont
+    AppFontPreset.SYSTEM -> FontFamily.Default
+}
 
 @Immutable
 data class AuralColors(
@@ -100,123 +151,133 @@ val LocalAuralColors = staticCompositionLocalOf {
 }
 
 /**
- * Complete iOS Bold typography scale applied across all Material 3 components,
- * dialogs, menus, buttons, tabs, lists, and headings.
+ * Dynamic bold typography scale applied across all Material 3 components,
+ * dialogs, menus, buttons, tabs, lists, lyrics, and headings.
  */
-private val AuralTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 36.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-1.2).sp
-    ),
-    displayMedium = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 32.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-1.0).sp
-    ),
-    displaySmall = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 30.sp,
-        lineHeight = 35.sp,
-        letterSpacing = (-0.9).sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 27.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.75).sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 27.sp,
-        letterSpacing = (-0.5).sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.35).sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 25.sp,
-        letterSpacing = (-0.4).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 21.sp,
-        letterSpacing = (-0.25).sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 19.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 21.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.5.sp,
-        lineHeight = 18.sp,
-        letterSpacing = (-0.1).sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
-        letterSpacing = (-0.1).sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.1.sp,
-        fontFeatureSettings = "tnum"
-    ),
-    labelSmall = TextStyle(
-        fontFamily = AuralDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 10.5.sp,
-        lineHeight = 13.sp,
-        letterSpacing = 0.6.sp,
-        fontFeatureSettings = "tnum"
+private fun buildAuralTypography(preset: AppFontPreset): Typography {
+    val family = fontFamilyForPreset(preset)
+    val scale = when (preset) {
+        AppFontPreset.JETBRAINS_MONO -> 0.89f
+        AppFontPreset.SORA -> 0.94f
+        else -> 1.0f
+    }
+    val trackTight = if (preset == AppFontPreset.JETBRAINS_MONO) 0.55f else 1.0f
+    return Typography(
+        displayLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = (36f * scale).sp,
+            lineHeight = (40f * scale).sp,
+            letterSpacing = (-1.2f * trackTight).sp
+        ),
+        displayMedium = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = (32f * scale).sp,
+            lineHeight = (36f * scale).sp,
+            letterSpacing = (-1.0f * trackTight).sp
+        ),
+        displaySmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = (30f * scale).sp,
+            lineHeight = (35f * scale).sp,
+            letterSpacing = (-0.9f * trackTight).sp
+        ),
+        headlineLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = (27f * scale).sp,
+            lineHeight = (32f * scale).sp,
+            letterSpacing = (-0.75f * trackTight).sp
+        ),
+        headlineMedium = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (22f * scale).sp,
+            lineHeight = (27f * scale).sp,
+            letterSpacing = (-0.5f * trackTight).sp
+        ),
+        headlineSmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (19f * scale).sp,
+            lineHeight = (24f * scale).sp,
+            letterSpacing = (-0.35f * trackTight).sp
+        ),
+        titleLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (20f * scale).sp,
+            lineHeight = (25f * scale).sp,
+            letterSpacing = (-0.4f * trackTight).sp
+        ),
+        titleMedium = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (16f * scale).sp,
+            lineHeight = (21f * scale).sp,
+            letterSpacing = (-0.25f * trackTight).sp
+        ),
+        titleSmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (14f * scale).sp,
+            lineHeight = (19f * scale).sp,
+            letterSpacing = (-0.2f * trackTight).sp
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (15f * scale).sp,
+            lineHeight = (21f * scale).sp,
+            letterSpacing = (-0.2f * trackTight).sp
+        ),
+        bodyMedium = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (13.5f * scale).sp,
+            lineHeight = (18f * scale).sp,
+            letterSpacing = (-0.1f * trackTight).sp
+        ),
+        bodySmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (12f * scale).sp,
+            lineHeight = (16f * scale).sp,
+            letterSpacing = 0.sp
+        ),
+        labelLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (14f * scale).sp,
+            lineHeight = (18f * scale).sp,
+            letterSpacing = (-0.1f * trackTight).sp
+        ),
+        labelMedium = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (12f * scale).sp,
+            lineHeight = (15f * scale).sp,
+            letterSpacing = 0.1.sp,
+            fontFeatureSettings = "tnum"
+        ),
+        labelSmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = (10.5f * scale).sp,
+            lineHeight = (13f * scale).sp,
+            letterSpacing = (if (preset == AppFontPreset.JETBRAINS_MONO) 0.25f else 0.6f).sp,
+            fontFeatureSettings = "tnum"
+        )
     )
-)
+}
 
 @Composable
 fun AuralTheme(
     themeMode: ThemeMode,
     accentPreset: AccentPreset,
+    fontPreset: AppFontPreset = AppFontPreset.INTER,
     dynamicPrimary: Color,
     dynamicSecondary: Color,
     blurIntensity: BlurIntensity,
@@ -375,10 +436,12 @@ fun AuralTheme(
         )
     }
 
+    val typography = remember(fontPreset) { buildAuralTypography(fontPreset) }
+
     CompositionLocalProvider(LocalAuralColors provides auralColors) {
         MaterialTheme(
             colorScheme = materialScheme,
-            typography = AuralTypography,
+            typography = typography,
             content = content
         )
     }

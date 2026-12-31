@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.aural.music.model.AccentPreset
+import app.aural.music.model.AppFontPreset
 import app.aural.music.model.AppIconStyle
 import app.aural.music.model.BlurIntensity
 import app.aural.music.model.EqState
@@ -42,6 +43,7 @@ class AuralPreferences(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset")
         val APP_ICON_STYLE = stringPreferencesKey("app_icon_style")
+        val FONT_PRESET = stringPreferencesKey("font_preset")
         val BLUR_INTENSITY = stringPreferencesKey("blur_intensity")
         val ANIMATIONS_ENABLED = booleanPreferencesKey("animations_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
@@ -87,6 +89,7 @@ class AuralPreferences(private val context: Context) {
             themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.AMOLED),
             accentPreset = enumOrDefault(prefs[Keys.ACCENT_PRESET], AccentPreset.RED),
             appIconStyle = enumOrDefault(prefs[Keys.APP_ICON_STYLE], AppIconStyle.BLACK),
+            fontPreset = enumOrDefault(prefs[Keys.FONT_PRESET], AppFontPreset.INTER),
             blurIntensity = enumOrDefault(prefs[Keys.BLUR_INTENSITY], BlurIntensity.LOW),
             animationsEnabled = prefs[Keys.ANIMATIONS_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
@@ -143,6 +146,7 @@ class AuralPreferences(private val context: Context) {
             p[Keys.THEME_MODE] = s.themeMode.name
             p[Keys.ACCENT_PRESET] = s.accentPreset.name
             p[Keys.APP_ICON_STYLE] = s.appIconStyle.name
+            p[Keys.FONT_PRESET] = s.fontPreset.name
             p[Keys.BLUR_INTENSITY] = s.blurIntensity.name
             p[Keys.ANIMATIONS_ENABLED] = s.animationsEnabled
             p[Keys.HAPTICS_ENABLED] = s.hapticsEnabled

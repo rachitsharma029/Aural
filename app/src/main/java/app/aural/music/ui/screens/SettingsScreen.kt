@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aural.music.BuildConfig
 import app.aural.music.model.AccentPreset
+import app.aural.music.model.AppFontPreset
 import app.aural.music.model.AppIconStyle
 import app.aural.music.model.DuplicateGroup
 import app.aural.music.model.FolderGroup
@@ -91,6 +92,7 @@ import app.aural.music.ui.components.GlassCard
 import app.aural.music.ui.components.GlassPill
 import app.aural.music.ui.components.auralAnimatedClick
 import app.aural.music.ui.theme.LocalAuralColors
+import app.aural.music.ui.theme.fontFamilyForPreset
 import app.aural.music.util.AuralLinks
 import app.aural.music.util.Formatters
 import app.aural.music.util.UpdateCheckResult
@@ -258,74 +260,6 @@ fun SettingsScreen(
             }
         }
 
-        // Featured Support & Updates Section
-        item {
-            SettingsSection("SUPPORT & UPDATES") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.accentSoft)
-                        .border(0.9.dp, colors.accent.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
-                        .auralAnimatedClick(pressedScale = 0.97f) { onOpenUrl(AuralLinks.BUY_ME_A_CHAI_URL) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = AuralIcons.ChaiCup,
-                            contentDescription = "Buy Me A Chai",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Buy Me A Chai",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Support ${AuralLinks.DEV_HANDLE} · buymeachai.ezee.li",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowOutward,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-
-                SettingsActionRow(
-                    icon = Icons.Rounded.SystemUpdate,
-                    title = if (isCheckingUpdate) "Checking for updates…" else "Check for Update",
-                    subtitle = "Current version v$appVersionDisplay · GitHub Releases",
-                    trailing = if (isCheckingUpdate) {
-                        {
-                            CircularProgressIndicator(
-                                color = colors.accent,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    } else null,
-                    onClick = onCheckForUpdates
-                )
-            }
-        }
-
         // Appearance (Red + Black default, customizable)
         item {
             SettingsSection("APPEARANCE") {
@@ -478,6 +412,60 @@ fun SettingsScreen(
                                 text = iconStyle.label,
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                 color = if (selected) colors.accent else colors.textTertiary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("App Font", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                    Text(
+                        text = settings.fontPreset.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(AppFontPreset.entries) { font ->
+                        val selected = settings.fontPreset == font
+                        val previewFamily = fontFamilyForPreset(font)
+                        val shape = RoundedCornerShape(16.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier
+                                .clip(shape)
+                                .background(if (selected) colors.accentSoft else colors.surfaceSubtle)
+                                .border(
+                                    width = if (selected) 1.6.dp else 0.8.dp,
+                                    color = if (selected) colors.accent else colors.borderSubtle,
+                                    shape = shape
+                                )
+                                .auralAnimatedClick(pressedScale = 0.92f) {
+                                    onUpdateSettings { it.copy(fontPreset = font) }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Aa",
+                                fontFamily = previewFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp,
+                                color = if (selected) colors.accent else colors.textPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = font.label,
+                                fontFamily = previewFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = if (selected) colors.textPrimary else colors.textSecondary,
                                 maxLines = 1
                             )
                         }
@@ -703,6 +691,75 @@ fun SettingsScreen(
             }
         }
 
+        // Support & Updates Section (placed neatly at bottom)
+        item {
+            SettingsSection("SUPPORT & UPDATES") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.accentSoft)
+                        .border(0.9.dp, colors.accent.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
+                        .auralAnimatedClick(pressedScale = 0.97f) { onOpenUrl(AuralLinks.BUY_ME_A_CHAI_URL) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = AuralIcons.ChaiCup,
+                            contentDescription = "Buy Me A Chai",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Buy Me A Chai",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Support ${AuralLinks.DEV_HANDLE}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowOutward,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                SettingsActionRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = if (isCheckingUpdate) "Checking for updates…" else "Check for Update",
+                    subtitle = "v$appVersionDisplay · GitHub Releases",
+                    trailing = if (isCheckingUpdate) {
+                        {
+                            CircularProgressIndicator(
+                                color = colors.accent,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
+                    onClick = onCheckForUpdates
+                )
+            }
+        }
+
         // About Developer Card
         item {
             SettingsSection("ABOUT") {
@@ -715,13 +772,14 @@ fun SettingsScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(colors.accent),
+                            .background(Color(0xFF0C0C0F))
+                            .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = AuralIcons.AuralWaveMark,
                             contentDescription = "Aural",
-                            tint = Color.White,
+                            tint = colors.accent,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -743,8 +801,8 @@ fun SettingsScreen(
 
                 SettingsActionRow(
                     icon = AuralIcons.GitHubMark,
-                    title = "Developer · ${AuralLinks.DEV_HANDLE}",
-                    subtitle = "Tap to open GitHub repository",
+                    title = "Developer",
+                    subtitle = "${AuralLinks.DEV_HANDLE} · Open GitHub repository",
                     trailing = {
                         Icon(
                             imageVector = Icons.Rounded.ArrowOutward,
@@ -758,8 +816,8 @@ fun SettingsScreen(
 
                 SettingsActionRow(
                     icon = AuralIcons.InstagramMark,
-                    title = "Instagram · ${AuralLinks.DEV_HANDLE}",
-                    subtitle = "Follow for updates & new builds",
+                    title = "Instagram",
+                    subtitle = "${AuralLinks.DEV_HANDLE} · Updates & new builds",
                     trailing = {
                         Icon(
                             imageVector = Icons.Rounded.ArrowOutward,
@@ -774,7 +832,7 @@ fun SettingsScreen(
                 SettingsActionRow(
                     icon = Icons.Rounded.CheckCircle,
                     title = "Open-Source Licenses",
-                    subtitle = "Compose, Media3, Room, Coil, Inter, JAudioTagger",
+                    subtitle = "Compose, Media3, Room, Coil, Bundled Fonts, JAudioTagger",
                     onClick = { showLicensesDialog = true }
                 )
             }
@@ -991,7 +1049,7 @@ fun SettingsScreen(
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val libs = listOf(
-                        "Inter v4 Typeface (rsms/inter)" to "SIL Open Font License 1.1",
+                        "Inter, Outfit, Space Grotesk, Plus Jakarta Sans, Sora & JetBrains Mono" to "SIL Open Font License 1.1",
                         "AndroidX Compose, Room, DataStore, Navigation, Core, Palette" to "Apache License 2.0",
                         "AndroidX Media3 (ExoPlayer & Session)" to "Apache License 2.0",
                         "Coil (coil-compose)" to "Apache License 2.0",

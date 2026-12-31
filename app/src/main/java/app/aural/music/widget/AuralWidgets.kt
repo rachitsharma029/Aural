@@ -195,8 +195,8 @@ object AuralWidgetActions {
             views.setTextViewText(titleIds[0], context.getString(R.string.widget_empty_list))
             views.setTextViewText(artistIds[0], "")
             views.setOnClickPendingIntent(rowIds[0], openAppPendingIntent(context, reqBase))
-            views.setViewVisibility(rowIds[1], View.GONE)
-            views.setViewVisibility(rowIds[2], View.GONE)
+            views.setViewVisibility(rowIds[1], View.INVISIBLE)
+            views.setViewVisibility(rowIds[2], View.INVISIBLE)
             return
         }
 
@@ -219,7 +219,7 @@ object AuralWidgetActions {
                 )
                 views.setOnClickPendingIntent(rowIds[i], pi)
             } else {
-                views.setViewVisibility(rowIds[i], View.GONE)
+                views.setViewVisibility(rowIds[i], View.INVISIBLE)
             }
         }
     }

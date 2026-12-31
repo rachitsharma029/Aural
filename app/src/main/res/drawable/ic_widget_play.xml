@@ -4,7 +4,8 @@
     android:height="48dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Optically centered play triangle (nudged slightly right for visual balance inside circle) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M7.6,4.85 C7.6,3.62 8.95,2.87 10.0,3.52 L19.65,10.67 C20.6,11.28 20.6,12.72 19.65,13.33 L10.0,20.48 C8.95,21.13 7.6,20.38 7.6,19.15 Z" />
+        android:pathData="M8.35,4.85 C8.35,3.62 9.70,2.87 10.75,3.52 L20.40,10.67 C21.35,11.28 21.35,12.72 20.40,13.33 L10.75,20.48 C9.70,21.13 8.35,20.38 8.35,19.15 Z" />
 </vector>
